@@ -81,6 +81,7 @@ let audioCtx = null;
 let board = { x: 0, y: 0, w: 1, h: 1, depth: 10 };
 let runId = 0;
 let colorCache = null, colorKey = '';
+let mosaicBmp = null, mosaicStamp = '';
 
 function resize() {
   dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -133,8 +134,8 @@ function rebuildStages() {
   let c = land ? 2 : 1, r = land ? 1 : 2;
   stages.push([c, r]);
   while (c < MAX_COLS || r < MAX_ROWS) {
-    if ((c / MAX_COLS) <= (r / MAX_ROWS) && c < MAX_COLS) c *= 2;
-    else if (r < MAX_ROWS) r *= 2;
+    if ((c / MAX_COLS) <= (r / MAX_ROWS) && c < MAX_COLS) c = Math.min(MAX_COLS, c * 2);
+    else if (r < MAX_ROWS) r = Math.min(MAX_ROWS, r * 2);
     else c = Math.min(MAX_COLS, c * 2);
     if (stages[stages.length - 1][0] === c && stages[stages.length - 1][1] === r) break;
     stages.push([c, r]);
@@ -142,6 +143,7 @@ function rebuildStages() {
   runId += 1;
   stage = 0; cols = 1; rows = 1; finished = false; cutting = false; knife = null;
   colorCache = null; colorKey = '';
+  mosaicBmp = null; mosaicStamp = '';
   $('again').disabled = true;
   $('cap').classList.remove('on');
   $('hint').classList.remove('off');
@@ -203,15 +205,52 @@ function drawTable() {
   g.restore();
 }
 
+function paintMosaic(ctx, w, h, data) {
+  const cw = w / cols, ch = h / rows;
+  const tile = Math.min(cw, ch);
+  const gap = Math.max(1, tile * 0.09);
+  ctx.fillStyle = '#3f2818';
+  ctx.fillRect(0, 0, w, h);
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      const i = (y * cols + x) * 4;
+      const r = data[i], gc = data[i + 1], b = data[i + 2];
+      const px = x * cw + gap * 0.5;
+      const py = y * ch + gap * 0.5;
+      const pw = Math.max(1, cw - gap), ph = Math.max(1, ch - gap);
+      ctx.fillStyle = `rgb(${r},${gc},${b})`;
+      ctx.fillRect(px, py, pw, ph);
+      if (pw >= 3.2 && ph >= 3.2) {
+        ctx.fillStyle = 'rgba(255,255,255,.14)';
+        ctx.fillRect(px, py, pw, Math.max(1, ph * 0.12));
+        ctx.fillStyle = 'rgba(35,18,8,.12)';
+        ctx.fillRect(px, py + ph - Math.max(1, ph * 0.1), pw, Math.max(1, ph * 0.1));
+      }
+    }
+  }
+}
+
+function ensureMosaic() {
+  const stamp = [cols, rows, Math.round(board.w), Math.round(board.h)].join('|');
+  if (mosaicBmp && mosaicStamp === stamp) return mosaicBmp;
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(board.w));
+  c.height = Math.max(1, Math.round(board.h));
+  paintMosaic(c.getContext('2d'), c.width, c.height, cellColors());
+  mosaicBmp = c;
+  mosaicStamp = stamp;
+  return mosaicBmp;
+}
+
 function drawJelly() {
   if (!photo) return;
   const data = cellColors();
   const cw = board.w / cols, ch = board.h / rows;
   const dense = cols * rows > 1800;
-  const gap = dense ? Math.max(0.35 * dpr, Math.min(cw, ch) * 0.035) : Math.max(0.6 * dpr, Math.min(cw, ch) * 0.07);
+  const gap = Math.max(0.6 * dpr, Math.min(cw, ch) * 0.07);
   const depth = Math.max(2 * dpr, Math.min(board.depth, Math.min(cw, ch) * 0.28));
-  const rad = dense ? 0 : Math.min(cw, ch) * (cols * rows > 700 ? 0.16 : 0.28);
-  const fancy = !dense && cw > 10 * dpr && ch > 10 * dpr;
+  const rad = Math.min(cw, ch) * (cols * rows > 700 ? 0.16 : 0.28);
+  const fancy = cw > 10 * dpr && ch > 10 * dpr;
 
   g.save();
   g.shadowColor = 'rgba(90,50,20,.28)';
@@ -222,14 +261,8 @@ function drawJelly() {
   g.fill();
   g.restore();
 
-  if (finished) {
-    g.save();
-    roundRect(g, board.x, board.y, board.w, board.h, 8 * dpr);
-    g.clip();
-    g.imageSmoothingEnabled = true;
-    g.imageSmoothingQuality = 'high';
-    coverDraw(g, photo, board.x, board.y, board.w, board.h);
-    g.restore();
+  if (dense) {
+    g.drawImage(ensureMosaic(), board.x, board.y, board.w, board.h);
     return;
   }
 
@@ -240,12 +273,6 @@ function drawJelly() {
       const px = board.x + x * cw + gap / 2;
       const py = board.y + y * ch + gap / 2;
       const pw = Math.max(1, cw - gap), ph = Math.max(1, ch - gap);
-
-      if (dense) {
-        g.fillStyle = `rgb(${r},${gc},${b})`;
-        g.fillRect(px, py, pw, ph);
-        continue;
-      }
 
       roundRect(g, px, py + depth * 0.55, pw, ph, rad);
       g.fillStyle = shade(r, gc, b, -42);
@@ -340,6 +367,7 @@ function nextStage() {
   const axis = nc !== cols ? 'v' : 'h';
   cols = nc; rows = nr;
   colorCache = null;
+  mosaicBmp = null;
   animateCut(axis, () => { if (id === runId) nextStage(); });
 }
 
@@ -400,7 +428,7 @@ function savePng() {
   out.width = 1400;
   out.height = Math.round(1400 / aspect);
   const x = out.getContext('2d');
-  coverDraw(x, photo, 0, 0, out.width, out.height);
+  paintMosaic(x, out.width, out.height, cellColors());
   if (captionOn && captionText.trim() && finished) {
     x.fillStyle = '#fff';
     x.font = '700 64px sans-serif';
