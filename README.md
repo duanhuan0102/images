@@ -8,6 +8,7 @@ Each project has its own folder:
 <project>/img/<file>
 ```
 
-Current project:
+Current projects:
 
 - `muishiki-shitai-koto/img/`
+- `kiru-mosaic/game/` — playable page at `/kiru-mosaic/game/`
