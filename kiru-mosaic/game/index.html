@@ -101,36 +101,30 @@ function layoutBoard() {
   board = { x: (W - w) / 2, y: padTop + (maxH - h) / 2 - depth * 0.2, w, h, depth };
 }
 
-function makeSample() {
+function setPhotoFromImage(img) {
   const c = document.createElement('canvas');
-  c.width = 1280; c.height = 720;
-  const x = c.getContext('2d');
-  const sky = x.createLinearGradient(0, 0, 0, 720);
-  sky.addColorStop(0, '#79c4de'); sky.addColorStop(.52, '#f3d39a'); sky.addColorStop(1, '#e08968');
-  x.fillStyle = sky; x.fillRect(0, 0, 1280, 720);
-  x.fillStyle = '#ffe08a'; x.beginPath(); x.arc(220, 150, 78, 0, Math.PI * 2); x.fill();
-  x.fillStyle = 'rgba(255,255,255,.55)';
-  x.beginPath(); x.ellipse(860, 120, 120, 34, 0, 0, Math.PI * 2); x.fill();
-  x.beginPath(); x.ellipse(960, 142, 90, 26, 0, 0, Math.PI * 2); x.fill();
-  x.fillStyle = '#2d6d8c'; x.fillRect(0, 430, 1280, 290);
-  x.fillStyle = '#3b86a6';
-  for (let i = 0; i < 22; i++) {
-    x.beginPath();
-    x.ellipse(30 + i * 60, 456 + (i % 3) * 12, 42, 9, 0, 0, Math.PI * 2);
-    x.fill();
-  }
-  x.fillStyle = '#c9844a'; x.fillRect(0, 640, 1280, 80);
-  x.fillStyle = '#f7f1e6';
-  x.beginPath(); x.moveTo(560, 640); x.lineTo(650, 360); x.lineTo(740, 640); x.closePath(); x.fill();
-  x.fillStyle = '#d45345';
-  x.beginPath(); x.moveTo(650, 360); x.lineTo(712, 418); x.lineTo(650, 418); x.closePath(); x.fill();
-  x.fillStyle = '#2b2118'; x.fillRect(644, 418, 12, 222);
-  x.fillStyle = '#f0c14d';
-  x.beginPath(); x.arc(1040, 600, 42, 0, Math.PI * 2); x.fill();
-  x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 7;
-  x.beginPath(); x.arc(1040, 600, 26, 0, Math.PI * 2); x.stroke();
+  const max = 1600;
+  const s = Math.min(1, max / Math.max(img.width, img.height));
+  c.width = Math.max(1, Math.round(img.width * s));
+  c.height = Math.max(1, Math.round(img.height * s));
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
   photo = c;
   rebuildStages();
+}
+
+function makeSample() {
+  const img = new Image();
+  img.onload = () => { setPhotoFromImage(img); resize(); };
+  img.onerror = () => {
+    const c = document.createElement('canvas');
+    c.width = 1280; c.height = 720;
+    const x = c.getContext('2d');
+    x.fillStyle = '#7aa0b8'; x.fillRect(0, 0, 1280, 720);
+    photo = c;
+    rebuildStages();
+    resize();
+  };
+  img.src = 'default.jpg';
 }
 
 function rebuildStages() {
@@ -163,6 +157,7 @@ function coverDraw(ctx, img, dx, dy, dw, dh) {
 }
 
 function cellColors() {
+  if (!photo) return new Uint8ClampedArray(4);
   const key = cols + 'x' + rows;
   if (colorCache && colorKey === key) return colorCache;
   const t = document.createElement('canvas');
@@ -367,15 +362,8 @@ function loadFile(file) {
   const url = URL.createObjectURL(file);
   const img = new Image();
   img.onload = () => {
-    const c = document.createElement('canvas');
-    const max = 1600;
-    const s = Math.min(1, max / Math.max(img.width, img.height));
-    c.width = Math.max(1, Math.round(img.width * s));
-    c.height = Math.max(1, Math.round(img.height * s));
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    photo = c;
+    setPhotoFromImage(img);
     URL.revokeObjectURL(url);
-    rebuildStages();
     draw();
   };
   img.onerror = () => {
@@ -387,6 +375,7 @@ function loadFile(file) {
 }
 
 function savePng() {
+  if (!photo) return;
   const out = document.createElement('canvas');
   const aspect = photo.width / photo.height;
   out.width = 1400;
@@ -439,8 +428,8 @@ window.addEventListener('resize', resize);
 
 $('capOn').checked = false;
 $('capText').value = captionText;
-makeSample();
 resize();
+makeSample();
 })();
 </script>
 </body>
