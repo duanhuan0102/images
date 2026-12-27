@@ -296,57 +296,59 @@ function ensureMosaic() {
 }
 
 function drawBlock(px, py, pw, ph, r, gc, b, depth, rad) {
-  const thick = Math.max(2.4 * dpr, Math.min(depth, Math.min(pw, ph) * 0.2));
-  const bevel = Math.max(1.6 * dpr, Math.min(pw, ph) * (Math.min(pw, ph) > 90 * dpr ? 0.075 : 0.14));
-  const rr = Math.max(2, Math.min(rad, Math.min(pw, ph) * 0.38));
+  const side = Math.min(pw, ph);
+  const thick = Math.max(2.4 * dpr, Math.min(depth, side * 0.2));
+  const bevel = 0.14 * side;
+  const rr = Math.max(1.2, Math.min(rad, side * 0.38));
+  const bodyY = py + thick * 0.28;
 
   g.save();
-  g.shadowColor = `rgba(${Math.round(r * 0.22)},${Math.round(gc * 0.16)},${Math.round(b * 0.1)},.32)`;
-  g.shadowBlur = Math.max(12 * dpr, thick * 1.15);
-  g.shadowOffsetX = thick * 0.22;
+  g.shadowColor = `rgba(${r * 0.22},${gc * 0.16},${b * 0.10},0.32)`;
+  g.shadowBlur = thick * 1.15;
   g.shadowOffsetY = thick * 0.7;
-  roundRect(g, px + thick * 0.06, py + thick * 0.42, pw, ph, rr);
-  g.fillStyle = jellyTone(r, gc, b, 1.18, 0.72, 0.02);
+  roundRect(g, px, bodyY, pw, ph, rr);
+  g.fillStyle = jellyTone(r, gc, b, 1.2, 0.68, 0.02);
   g.fill();
   g.restore();
 
-  const body = g.createLinearGradient(px, py, px, py + ph + thick);
-  body.addColorStop(0, jellyTone(r, gc, b, 1.12, 0.9, 0.04));
-  body.addColorStop(.55, jellyTone(r, gc, b, 1.16, 0.82, 0.02));
-  body.addColorStop(1, jellyTone(r, gc, b, 1.18, 0.74, 0.04));
-  roundRect(g, px, py + thick * 0.28, pw, ph, rr);
+  const body = g.createLinearGradient(px, bodyY, px, bodyY + ph);
+  body.addColorStop(0, jellyTone(r, gc, b, 1.14, 0.86, 0.03));
+  body.addColorStop(0.55, jellyTone(r, gc, b, 1.18, 0.76, 0.02));
+  body.addColorStop(1, jellyTone(r, gc, b, 1.2, 0.66, 0.03));
+  roundRect(g, px, bodyY, pw, ph, rr);
   g.fillStyle = body;
   g.fill();
 
-  const rim = g.createLinearGradient(px, py, px + pw, py + ph);
-  rim.addColorStop(0, jellyTone(r, gc, b, 1.08, 1.1, 0.18));
-  rim.addColorStop(.35, jellyTone(r, gc, b, 1.1, 1.0, 0.06));
-  rim.addColorStop(1, jellyTone(r, gc, b, 1.14, 0.86, 0.04));
+  const rim = g.createLinearGradient(px, py, px + pw * 0.2, py + ph);
+  rim.addColorStop(0, jellyTone(r, gc, b, 1.06, 1.08, 0.16));
+  rim.addColorStop(0.45, jellyTone(r, gc, b, 1.1, 0.98, 0.06));
+  rim.addColorStop(1, jellyTone(r, gc, b, 1.14, 0.84, 0.03));
   roundRect(g, px, py, pw, ph, rr);
   g.fillStyle = rim;
   g.fill();
 
-  const topX = px + bevel, topY = py + bevel * 0.85;
-  const topW = Math.max(1, pw - bevel * 2), topH = Math.max(1, ph - bevel * 1.7);
-  const face = g.createLinearGradient(topX, topY, topX + topW * 0.85, topY + topH);
-  face.addColorStop(0, jellyTone(r, gc, b, 1.06, 1.02, 0.04));
-  face.addColorStop(.5, jellyTone(r, gc, b, 1.1, 1.04, 0.05));
-  face.addColorStop(1, jellyTone(r, gc, b, 1.12, 1.07, 0.1));
-  roundRect(g, topX, topY, topW, topH, Math.max(1.4, rr - bevel * 0.65));
+  const faceX = px + bevel;
+  const faceY = py + bevel;
+  const faceW = Math.max(1, pw - bevel * 2);
+  const faceH = Math.max(1, ph - bevel * 2);
+  const face = g.createLinearGradient(faceX, faceY, faceX, faceY + faceH);
+  face.addColorStop(0, jellyTone(r, gc, b, 1.02, 1.16, 0.22));
+  face.addColorStop(0.42, jellyTone(r, gc, b, 1.06, 1.1, 0.12));
+  face.addColorStop(1, jellyTone(r, gc, b, 1.1, 1.04, 0.08));
+  roundRect(g, faceX, faceY, faceW, faceH, Math.max(1, rr - bevel * 0.7));
   g.fillStyle = face;
   g.fill();
 
   if (pw > 8 && ph > 8) {
-    const hx = px + bevel * 1.35, hy = py + bevel * 1.05;
-    const hw = Math.min(pw * 0.32, 92 * dpr), hh = Math.max(3 * dpr, ph * 0.085);
+    const hx = px + bevel * 1.2;
+    const hy = py + bevel * 0.9;
+    const hw = Math.min(pw * 0.3, 88 * dpr);
+    const hh = Math.max(2.4 * dpr, ph * 0.08);
     const glow = g.createLinearGradient(hx, hy, hx, hy + hh);
-    glow.addColorStop(0, 'rgba(255,255,255,.72)');
-    glow.addColorStop(1, 'rgba(255,255,255,.08)');
+    glow.addColorStop(0, 'rgba(255,255,255,.7)');
+    glow.addColorStop(1, 'rgba(255,255,255,.06)');
     roundRect(g, hx, hy, hw, hh, hh * 0.5);
     g.fillStyle = glow;
-    g.fill();
-    g.fillStyle = 'rgba(255,255,255,.2)';
-    roundRect(g, px + pw - bevel * 1.5 - pw * 0.2, py + ph - bevel * 1.25, pw * 0.18, Math.max(2 * dpr, ph * 0.05), rr * 0.35);
     g.fill();
   }
 }
@@ -355,23 +357,9 @@ function drawJelly() {
   if (!photo) return;
   const data = cellColors();
   const cw = board.w / cols, ch = board.h / rows;
-  const dense = cols * rows > 480;
+  const dense = cols * rows > 2000;
   const gap = Math.max(0.6 * dpr, Math.min(cw, ch) * 0.07);
-  const rad = Math.min(cw, ch) * (cols * rows > 700 ? 0.16 : cols * rows === 1 ? 0.18 : 0.28);
-
-  if (dense) {
-    const thick = Math.max(4 * dpr, board.depth * 0.28);
-    g.save();
-    g.shadowColor = 'rgba(70,40,16,.28)';
-    g.shadowBlur = 18 * dpr;
-    g.shadowOffsetY = 10 * dpr;
-    roundRect(g, board.x, board.y + thick * 0.4, board.w, board.h, 10 * dpr);
-    g.fillStyle = '#6a4324';
-    g.fill();
-    g.restore();
-    g.drawImage(ensureMosaic(), board.x, board.y, board.w, board.h);
-    return;
-  }
+  const rad = Math.min(cw, ch) * (dense ? 0.14 : cols * rows > 700 ? 0.16 : cols * rows === 1 ? 0.18 : 0.28);
 
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
@@ -418,40 +406,55 @@ function drawKnife() {
 function hopPose(now) {
   if (!hop || hop.id !== runId) return null;
   const t = (now - hop.start) / 1000;
-  if (t >= 1.35) { hop = null; return null; }
+  if (t >= 1.35) {
+    hop = null;
+    return null;
+  }
   let y = 0, sx = 1, sy = 1, rot = 0;
   if (t < 0.1) {
     const u = t / 0.1;
-    sy = 1 - 0.035 * u;
-    sx = 1 + 0.022 * u;
+    sy = 1 - 0.04 * u;
+    sx = 1 + 0.024 * u;
   } else if (t < 0.42) {
     const u = (t - 0.1) / 0.32;
-    const arc = Math.sin(u * Math.PI);
-    y = -arc * 12 * dpr;
-    sy = 1.03 - 0.035 * arc;
-    sx = 0.985 + 0.015 * arc;
-    rot = Math.sin(u * Math.PI) * 0.012;
+    const arc = 4 * u * (1 - u);
+    y = -arc * 13 * dpr;
+    sy = 1.035 - 0.03 * arc;
+    sx = 0.984 + 0.016 * arc;
+    rot = (u - 0.5) * 0.02;
   } else {
     const u = t - 0.42;
     const damp = Math.exp(-u * 3.6);
-    y = -Math.abs(Math.sin(u * 13)) * 3.5 * dpr * damp;
-    sy = 1 + Math.sin(u * 15) * 0.028 * damp;
+    y = -Math.abs(Math.sin(u * 12.5)) * 3.8 * dpr * damp;
+    sy = 1 + Math.sin(u * 15) * 0.03 * damp;
     sx = 1 - Math.sin(u * 15) * 0.02 * damp;
-    rot = Math.sin(u * 11) * 0.014 * damp;
+    rot = Math.sin(u * 11) * 0.012 * damp;
   }
   return { y, sx, sy, rot };
 }
 
 function hopFrame(now) {
-  if (!hop) { draw(); return; }
   draw();
   if (hop) requestAnimationFrame(hopFrame);
 }
 
-function startHop() {
-  if (reduce || !photo) { hop = null; draw(); return; }
+function startHop(done) {
+  if (reduce || !photo) {
+    hop = null;
+    draw();
+    if (done) done();
+    return;
+  }
   hop = { start: performance.now(), id: runId };
   requestAnimationFrame(hopFrame);
+  if (!done) return;
+  const id = runId;
+  const wait = () => {
+    if (id !== runId) return;
+    if (hop) requestAnimationFrame(wait);
+    else done();
+  };
+  requestAnimationFrame(wait);
 }
 
 function idleMascot() {
@@ -656,7 +659,7 @@ function ensureAudio() {
   return audioCtx;
 }
 
-function beep(freq, dur, type) {
+function beep(freq, dur, type, vol) {
   if (!soundOn) return;
   try {
     const ctx = ensureAudio();
@@ -664,7 +667,7 @@ function beep(freq, dur, type) {
     const gn = ctx.createGain();
     o.type = type || 'triangle';
     o.frequency.value = freq;
-    gn.gain.setValueAtTime(0.045, ctx.currentTime);
+    gn.gain.setValueAtTime(vol == null ? 0.045 : vol, ctx.currentTime);
     gn.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
     o.connect(gn); gn.connect(ctx.destination);
     o.start(); o.stop(ctx.currentTime + dur);
@@ -676,43 +679,48 @@ function cutSound(step) {
   try {
     const ctx = ensureAudio();
     const t = ctx.currentTime;
-    const dur = Math.max(0.045, 0.11 - step * 0.004);
-    const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < data.length; i++) {
-      const fade = Math.pow(1 - i / data.length, 1.8);
-      data[i] = (Math.random() * 2 - 1) * fade;
+    const noiseDur = Math.max(0.04, 0.1 - step * 0.003);
+    const noiseBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * noiseDur), ctx.sampleRate);
+    const noise = noiseBuf.getChannelData(0);
+    for (let i = 0; i < noise.length; i++) {
+      noise[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / noise.length, 1.7);
     }
-    const src = ctx.createBufferSource();
-    src.buffer = buffer;
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.value = 1600 + step * 90;
-    filter.Q.value = 0.9;
-    const noiseGain = ctx.createGain();
-    noiseGain.gain.setValueAtTime(0.16, t);
-    noiseGain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    src.connect(filter); filter.connect(noiseGain); noiseGain.connect(ctx.destination);
-    src.start(t);
+    const slice = ctx.createBufferSource();
+    slice.buffer = noiseBuf;
+    const band = ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.value = 1700 + step * 80;
+    band.Q.value = 0.85;
+    const sliceGain = ctx.createGain();
+    sliceGain.gain.setValueAtTime(0.09, t);
+    sliceGain.gain.exponentialRampToValueAtTime(0.0001, t + noiseDur);
+    slice.connect(band);
+    band.connect(sliceGain);
+    sliceGain.connect(ctx.destination);
+    slice.start(t);
 
     const thud = ctx.createOscillator();
     const thudGain = ctx.createGain();
     thud.type = 'sine';
-    thud.frequency.setValueAtTime(168 - Math.min(40, step * 3), t);
-    thud.frequency.exponentialRampToValueAtTime(72, t + 0.08);
-    thudGain.gain.setValueAtTime(0.07, t);
-    thudGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
-    thud.connect(thudGain); thudGain.connect(ctx.destination);
-    thud.start(t); thud.stop(t + 0.1);
+    thud.frequency.setValueAtTime(Math.max(72, 168 - step * 3), t);
+    thud.frequency.exponentialRampToValueAtTime(72, t + 0.1);
+    thudGain.gain.setValueAtTime(0.14, t);
+    thudGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
+    thud.connect(thudGain);
+    thudGain.connect(ctx.destination);
+    thud.start(t);
+    thud.stop(t + 0.1);
 
     const click = ctx.createOscillator();
     const clickGain = ctx.createGain();
     click.type = 'triangle';
     click.frequency.setValueAtTime(920 + step * 18, t);
-    clickGain.gain.setValueAtTime(0.035, t);
-    clickGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
-    click.connect(clickGain); clickGain.connect(ctx.destination);
-    click.start(t); click.stop(t + 0.05);
+    clickGain.gain.setValueAtTime(0.06, t);
+    clickGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+    click.connect(clickGain);
+    clickGain.connect(ctx.destination);
+    click.start(t);
+    click.stop(t + 0.045);
   } catch {}
 }
 
@@ -725,7 +733,7 @@ function nextStage() {
       $('cap').textContent = captionText.trim();
       $('cap').classList.add('on');
     }
-    beep(680, 0.2, 'sine');
+    beep(680, 0.2, 'sine', 0.08);
     draw();
     return;
   }
@@ -738,7 +746,9 @@ function nextStage() {
     colorCache = null;
     mosaicBmp = null;
     draw();
-    nextStage();
+    startHop(() => {
+      if (id === runId) nextStage();
+    });
   });
 }
 
