@@ -158,10 +158,28 @@ const I18N = {
   ko: { title: 'Kiru Mosaic – 자를수록 보이는 모자이크', hint: '화면을 탭하면 자르기 시작해요', hintError: '이 이미지를 열 수 없었어요. 다른 이미지를 골라 주세요', pick: '이미지<i> 고르기</i>', again: '다시 하기', export: '내보내기', words: '글자', sound: '소리', hide: '버튼 숨기기', tipBack: '탭하면 버튼이 돌아와요', tipStart: '탭하면 시작, 다시 탭하면 돌아와요', capOn: '완성되면 글자 보여주기', capPh: '보여주고 싶은 글자를 입력', close: '완료', caption: '완성!', preparing: '준비 중이에요', exporting: p => '내보내는 중 ' + p + '%', exportFail: '이 브라우저에서는 내보낼 수 없었어요', save: '동영상 저장', cancel: '취소', closeOut: '닫기', note: '이 화면을 열어 둔 채로 기다려 주세요', done: mb => '완성됐어요 (' + mb + 'MB)', saved: '저장했어요', downloaded: '다운로드했어요', saveFail: '이 화면에서는 저장할 수 없어요', saveDeclined: '저장을 취소했어요. 다시 누르면 저장할 수 있어요', canvas: '젤리 모자이크. 탭하면 자르기 시작해요.' }
 };
 
+function langFromUrl() {
+  try {
+    const raw = new URLSearchParams(location.search).get('lang');
+    if (!raw) return '';
+    const s = raw.trim();
+    if (I18N[s]) return s;
+    const lower = s.toLowerCase().replace(/_/g, '-');
+    if (lower === 'zh-tw' || lower === 'zh-hant' || lower === 'zh-hk' || lower === 'zh-mo') return 'zh-TW';
+    if (lower === 'zh' || lower.startsWith('zh-')) return 'zh';
+    if (I18N[lower]) return lower;
+    const base = lower.split('-')[0];
+    if (I18N[base]) return base;
+  } catch {}
+  return '';
+}
 let lang = 'ja', T = I18N.ja;
-try { const s = localStorage.getItem('kiru-local-lang'); if (I18N[s]) lang = s; } catch {}
+const urlLang = langFromUrl();
+if (urlLang) lang = urlLang;
+else try { const s = localStorage.getItem('kiru-local-lang'); if (I18N[s]) lang = s; } catch {}
 let words = { on: true, text: I18N[lang].caption };
 try { const w = JSON.parse(localStorage.getItem('kiru-local-words')); if (w && typeof w.text === 'string') words = { on: !!w.on, text: w.text }; } catch {}
+if (urlLang && Object.keys(I18N).some(code => I18N[code].caption === words.text)) words.text = I18N[lang].caption;
 
 let W = 0, H = 0, dpr = 1;
 let photo = null, samplePlay = true;
