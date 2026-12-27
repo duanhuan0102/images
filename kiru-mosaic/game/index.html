@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>切るたび見えるモザイク</title>
-<meta name="description" content="画像を選んで画面をタップすると、ゼリーのようなブロックが細かく切れて、絵が少しずつ見えてくるブラウザおもちゃ。">
+<meta name="description" content="画面をタップして画像を選ぶと、ゼリーのようなブロックが細かく切れて、絵が少しずつ見えてくるブラウザおもちゃ。">
 <meta name="robots" content="noindex,follow">
 <meta property="og:type" content="website">
 <meta property="og:title" content="切るたび見えるモザイク">
-<meta property="og:description" content="画像を選んで画面をタップすると、ゼリーのようなブロックが細かく切れて、絵が少しずつ見えてくるブラウザおもちゃ。">
+<meta property="og:description" content="画面をタップして画像を選ぶと、ゼリーのようなブロックが細かく切れて、絵が少しずつ見えてくるブラウザおもちゃ。">
 <meta property="og:url" content="https://duanhuan0102.github.io/images/kiru-mosaic/game/">
 <meta property="og:image" content="https://duanhuan0102.github.io/images/kiru-mosaic/game/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="切るたび見えるモザイク">
-<meta name="twitter:description" content="画像を選んで画面をタップすると、ゼリーのようなブロックが細かく切れて、絵が少しずつ見えてくるブラウザおもちゃ。">
+<meta name="twitter:description" content="画面をタップして画像を選ぶと、ゼリーのようなブロックが細かく切れて、絵が少しずつ見えてくるブラウザおもちゃ。">
 <meta name="twitter:image" content="https://duanhuan0102.github.io/images/kiru-mosaic/game/og.jpg">
 <style>
-:root{color-scheme:light;--ink:#46301f;--wood:#e6cda6}
+:root{color-scheme:light;--ink:#6a3a48;--wood:#f6d0d8}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--wood);touch-action:none}
 body{position:fixed;inset:0;color:var(--ink);font:600 15px/1.45 "Hiragino Maru Gothic ProN","Yu Gothic UI","Noto Sans JP",sans-serif;user-select:none;-webkit-user-select:none}
@@ -24,21 +24,14 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 header{position:absolute;left:16px;right:16px;top:14px;text-align:center;pointer-events:none}
 #hint{margin:0;font-size:15px;transition:opacity .28s}
 #hint.off{opacity:0}
+body.idle header{opacity:0;visibility:hidden}
 nav{position:absolute;left:12px;right:12px;bottom:16px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;pointer-events:none}
-body.bare nav,body.bare header{opacity:0;visibility:hidden}
-body.bare nav button{pointer-events:none}
 button{pointer-events:auto;appearance:none;border:0;cursor:pointer;min-height:44px;padding:0 16px;border-radius:14px;font:inherit;color:var(--ink);
   background:linear-gradient(160deg,#fffaf0,#f3e4cb);box-shadow:inset 1px 1px 2px #fff,0 3px 0 #cfb085,2px 7px 12px #6b45204d}
 button:active{transform:translateY(2px)}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 button:disabled{opacity:.45;cursor:default}
 #again{color:#fff8ef;background:linear-gradient(160deg,#ec7a61,#d9593f);box-shadow:inset 1px 1px 2px #ffc4b3,0 3px 0 #a94029,2px 7px 12px #6b45204d}
-.icon{width:46px;padding:0;display:grid;place-items:center}
-#panel{position:absolute;z-index:3;left:50%;top:16px;transform:translateX(-50%);width:min(360px,calc(100% - 24px));padding:16px;border-radius:18px;
-  background:linear-gradient(160deg,#fffaf0,#f6e9d3);box-shadow:0 10px 28px #6b452055}
-#panel[hidden]{display:none}
-#panel label{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
-#capText{width:100%;min-height:64px;margin:8px 0 12px;padding:10px;border:0;border-radius:12px;font:inherit;resize:none;background:#fff}
 #cap{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);margin:0;color:#fff;font-size:clamp(28px,7vw,64px);font-weight:800;text-align:center;
   text-shadow:0 2px 0 #3a1808,0 8px 24px #2a1005aa;pointer-events:none;opacity:0;transition:opacity 1.6s .2s;white-space:pre-wrap;max-width:86vw}
 #cap.on{opacity:1}
@@ -46,22 +39,13 @@ button:disabled{opacity:.45;cursor:default}
 </style>
 </head>
 <body>
-<canvas id="view" tabindex="0" role="img" aria-label="ゼリーのようなブロックでできたモザイク。タップかスペースキーで切りはじめる"></canvas>
-<header><p id="hint">画像を選ぶか、画面をタップして切りはじめます</p></header>
+<canvas id="view" tabindex="0" role="img" aria-label="ゼリーをタップして画像を選ぶと切りはじめる"></canvas>
+<header><p id="hint">ゼリーをタップして画像を選ぶと、切りはじめます</p></header>
 <nav>
-  <button id="pick" type="button">画像を選ぶ</button>
   <button id="again" type="button" disabled>もう一度</button>
   <button id="save" type="button">画像を保存</button>
-  <button id="words" type="button">文字</button>
-  <button id="snd" class="icon" type="button" aria-label="音" aria-pressed="true">♪</button>
-  <button id="hide" class="icon" type="button" aria-label="ボタンを隠す">◌</button>
 </nav>
 <p id="cap"></p>
-<div id="panel" hidden>
-  <label for="capOn"><span>完成したら文字を出す</span><input id="capOn" type="checkbox"></label>
-  <textarea id="capText" maxlength="60" placeholder="出したい文字を入力"></textarea>
-  <button id="closePanel" type="button">決定</button>
-</div>
 <input id="file" type="file" accept="image/*">
 <script>
 (() => {
@@ -73,15 +57,19 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let W = 0, H = 0, dpr = 1;
 let photo = null;
+let samplePlay = true;
 let cols = 1, rows = 1, stage = 0, stages = [];
 let cutting = false, finished = false, knife = null;
-let soundOn = true, hideUi = false;
+let soundOn = true;
 let captionOn = false, captionText = 'できあがり';
 let audioCtx = null;
 let board = { x: 0, y: 0, w: 1, h: 1, depth: 10 };
 let runId = 0;
 let colorCache = null, colorKey = '';
 let mosaicBmp = null, mosaicStamp = '';
+let woodTex = null;
+let hop = null;
+let mascot = null;
 
 function resize() {
   dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -93,13 +81,18 @@ function resize() {
 }
 
 function layoutBoard() {
-  const padX = 22 * dpr, padTop = 52 * dpr, padBot = 78 * dpr;
+  const idle = !cutting && !finished && cols * rows === 1;
+  const padX = 16 * dpr, padTop = (idle ? 64 : 46) * dpr, padBot = 74 * dpr;
   const maxW = W - padX * 2, maxH = H - padTop - padBot;
   const aspect = photo ? photo.width / photo.height : 16 / 9;
   let w = maxW, h = w / aspect;
   if (h > maxH) { h = maxH; w = h * aspect; }
-  const depth = Math.max(8 * dpr, Math.min(w, h) * 0.045);
-  board = { x: (W - w) / 2, y: padTop + (maxH - h) / 2 - depth * 0.2, w, h, depth };
+  const depth = Math.max(16 * dpr, Math.min(w, h) * 0.085);
+  board = {
+    x: (W - w) / 2,
+    y: padTop + (maxH - h - depth * 0.55) / 2,
+    w, h, depth
+  };
 }
 
 function setPhotoFromImage(img) {
@@ -115,15 +108,17 @@ function setPhotoFromImage(img) {
 
 function makeSample() {
   const img = new Image();
-  img.onload = () => { setPhotoFromImage(img); resize(); };
+  img.onload = () => { samplePlay = true; setPhotoFromImage(img); resize(); startHop(); };
   img.onerror = () => {
     const c = document.createElement('canvas');
     c.width = 1280; c.height = 720;
     const x = c.getContext('2d');
-    x.fillStyle = '#7aa0b8'; x.fillRect(0, 0, 1280, 720);
+    x.fillStyle = '#d8c49a'; x.fillRect(0, 0, 1280, 720);
     photo = c;
+    samplePlay = true;
     rebuildStages();
     resize();
+    startHop();
   };
   img.src = 'default.jpg';
 }
@@ -160,8 +155,13 @@ function coverDraw(ctx, img, dx, dy, dw, dh) {
 
 function cellColors() {
   if (!photo) return new Uint8ClampedArray(4);
-  const key = cols + 'x' + rows;
+  const key = cols + 'x' + rows + (samplePlay ? ':s' : '');
   if (colorCache && colorKey === key) return colorCache;
+  if (samplePlay && cols === 1 && rows === 1) {
+    colorCache = new Uint8ClampedArray([236, 142, 158, 255]);
+    colorKey = key;
+    return colorCache;
+  }
   const t = document.createElement('canvas');
   t.width = cols; t.height = rows;
   const x = t.getContext('2d');
@@ -177,6 +177,51 @@ function shade(r, gch, b, k) {
   return `rgb(${Math.max(0, Math.min(255, r + k))},${Math.max(0, Math.min(255, gch + k))},${Math.max(0, Math.min(255, b + k))})`;
 }
 
+function jellyTone(r, gch, b, sat, bri, gloss) {
+  const lum = r * 0.3 + gch * 0.59 + b * 0.11;
+  const ch = v => {
+    const n = Math.max(0, Math.min(255, (lum + (v - lum) * sat) * bri));
+    return Math.round(n + (255 - n) * gloss);
+  };
+  return `rgb(${ch(r)},${ch(gch)},${ch(b)})`;
+}
+
+function makeWood() {
+  const tw = 640, th = 420;
+  const c = document.createElement('canvas');
+  c.width = tw; c.height = th;
+  const x = c.getContext('2d');
+  const im = x.createImageData(tw, th), d = im.data;
+  const hash = (i, j) => {
+    let n = Math.imul(i | 0, 1597334677) ^ Math.imul(j | 0, 3812015801);
+    n = Math.imul(n ^ (n >>> 16), 2246822507);
+    return ((n ^ (n >>> 13)) >>> 0) / 4294967296;
+  };
+  const noise = (a, b) => {
+    const i = Math.floor(a), j = Math.floor(b);
+    const fx = a - i, fy = b - j;
+    const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+    return hash(i, j) * (1 - u) * (1 - v) + hash(i + 1, j) * u * (1 - v)
+      + hash(i, j + 1) * (1 - u) * v + hash(i + 1, j + 1) * u * v;
+  };
+  for (let y = 0; y < th; y++) {
+    for (let px = 0; px < tw; px++) {
+      const warp = px + (noise(px * 0.012, y * 0.008) - 0.5) * 18;
+      const grain = noise(warp * 0.045, y * 0.004);
+      const fiber = noise(warp * 0.38, y * 0.02);
+      const line = noise(warp * 0.9, y * 0.03);
+      const v = (grain - 0.5) * 28 + (fiber - 0.5) * 12 - (line > 0.72 ? (line - 0.72) * 70 : 0);
+      const i = (y * tw + px) * 4;
+      d[i] = Math.max(0, Math.min(255, 246 + v * 0.35));
+      d[i + 1] = Math.max(0, Math.min(255, 206 + v * 0.42));
+      d[i + 2] = Math.max(0, Math.min(255, 216 + v * 0.38));
+      d[i + 3] = 255;
+    }
+  }
+  x.putImageData(im, 0, 0);
+  return c;
+}
+
 function roundRect(ctx, x, y, w, h, r) {
   const rr = Math.max(0, Math.min(r, w / 2, h / 2));
   ctx.beginPath();
@@ -189,20 +234,20 @@ function roundRect(ctx, x, y, w, h, r) {
 }
 
 function drawTable() {
-  const grd = g.createLinearGradient(0, 0, W, H);
-  grd.addColorStop(0, '#f0d7b0'); grd.addColorStop(.45, '#e6c89a'); grd.addColorStop(1, '#d4ae7c');
-  g.fillStyle = grd; g.fillRect(0, 0, W, H);
-  g.save();
-  g.globalAlpha = 0.18;
-  g.strokeStyle = '#b8894e';
-  g.lineWidth = 2 * dpr;
-  for (let y = -20 * dpr; y < H + 40 * dpr; y += 26 * dpr) {
-    g.beginPath();
-    g.moveTo(0, y);
-    g.bezierCurveTo(W * 0.3, y + 10 * dpr, W * 0.7, y - 8 * dpr, W, y + 6 * dpr);
-    g.stroke();
+  if (!woodTex) woodTex = makeWood();
+  g.fillStyle = '#f6d0d8';
+  g.fillRect(0, 0, W, H);
+  const scale = Math.max(W / woodTex.width, H / woodTex.height) * 1.15;
+  const tw = woodTex.width * scale, th = woodTex.height * scale;
+  for (let y = 0; y < H; y += th) {
+    for (let x = 0; x < W; x += tw) g.drawImage(woodTex, x, y, tw, th);
   }
-  g.restore();
+  const wash = g.createLinearGradient(0, 0, W, H);
+  wash.addColorStop(0, 'rgba(255,236,242,.28)');
+  wash.addColorStop(.5, 'rgba(255,220,230,0)');
+  wash.addColorStop(1, 'rgba(168,78,104,.16)');
+  g.fillStyle = wash;
+  g.fillRect(0, 0, W, H);
 }
 
 function paintMosaic(ctx, w, h) {
@@ -250,26 +295,80 @@ function ensureMosaic() {
   return mosaicBmp;
 }
 
+function drawBlock(px, py, pw, ph, r, gc, b, depth, rad) {
+  const thick = Math.max(2.4 * dpr, Math.min(depth, Math.min(pw, ph) * 0.2));
+  const bevel = Math.max(1.6 * dpr, Math.min(pw, ph) * (Math.min(pw, ph) > 90 * dpr ? 0.075 : 0.14));
+  const rr = Math.max(2, Math.min(rad, Math.min(pw, ph) * 0.38));
+
+  g.save();
+  g.shadowColor = `rgba(${Math.round(r * 0.22)},${Math.round(gc * 0.16)},${Math.round(b * 0.1)},.32)`;
+  g.shadowBlur = Math.max(12 * dpr, thick * 1.15);
+  g.shadowOffsetX = thick * 0.22;
+  g.shadowOffsetY = thick * 0.7;
+  roundRect(g, px + thick * 0.06, py + thick * 0.42, pw, ph, rr);
+  g.fillStyle = jellyTone(r, gc, b, 1.18, 0.72, 0.02);
+  g.fill();
+  g.restore();
+
+  const body = g.createLinearGradient(px, py, px, py + ph + thick);
+  body.addColorStop(0, jellyTone(r, gc, b, 1.12, 0.9, 0.04));
+  body.addColorStop(.55, jellyTone(r, gc, b, 1.16, 0.82, 0.02));
+  body.addColorStop(1, jellyTone(r, gc, b, 1.18, 0.74, 0.04));
+  roundRect(g, px, py + thick * 0.28, pw, ph, rr);
+  g.fillStyle = body;
+  g.fill();
+
+  const rim = g.createLinearGradient(px, py, px + pw, py + ph);
+  rim.addColorStop(0, jellyTone(r, gc, b, 1.08, 1.1, 0.18));
+  rim.addColorStop(.35, jellyTone(r, gc, b, 1.1, 1.0, 0.06));
+  rim.addColorStop(1, jellyTone(r, gc, b, 1.14, 0.86, 0.04));
+  roundRect(g, px, py, pw, ph, rr);
+  g.fillStyle = rim;
+  g.fill();
+
+  const topX = px + bevel, topY = py + bevel * 0.85;
+  const topW = Math.max(1, pw - bevel * 2), topH = Math.max(1, ph - bevel * 1.7);
+  const face = g.createLinearGradient(topX, topY, topX + topW * 0.85, topY + topH);
+  face.addColorStop(0, jellyTone(r, gc, b, 1.06, 1.02, 0.04));
+  face.addColorStop(.5, jellyTone(r, gc, b, 1.1, 1.04, 0.05));
+  face.addColorStop(1, jellyTone(r, gc, b, 1.12, 1.07, 0.1));
+  roundRect(g, topX, topY, topW, topH, Math.max(1.4, rr - bevel * 0.65));
+  g.fillStyle = face;
+  g.fill();
+
+  if (pw > 8 && ph > 8) {
+    const hx = px + bevel * 1.35, hy = py + bevel * 1.05;
+    const hw = Math.min(pw * 0.32, 92 * dpr), hh = Math.max(3 * dpr, ph * 0.085);
+    const glow = g.createLinearGradient(hx, hy, hx, hy + hh);
+    glow.addColorStop(0, 'rgba(255,255,255,.72)');
+    glow.addColorStop(1, 'rgba(255,255,255,.08)');
+    roundRect(g, hx, hy, hw, hh, hh * 0.5);
+    g.fillStyle = glow;
+    g.fill();
+    g.fillStyle = 'rgba(255,255,255,.2)';
+    roundRect(g, px + pw - bevel * 1.5 - pw * 0.2, py + ph - bevel * 1.25, pw * 0.18, Math.max(2 * dpr, ph * 0.05), rr * 0.35);
+    g.fill();
+  }
+}
+
 function drawJelly() {
   if (!photo) return;
   const data = cellColors();
   const cw = board.w / cols, ch = board.h / rows;
   const dense = cols * rows > 480;
   const gap = Math.max(0.6 * dpr, Math.min(cw, ch) * 0.07);
-  const depth = Math.max(2 * dpr, Math.min(board.depth, Math.min(cw, ch) * 0.28));
-  const rad = Math.min(cw, ch) * (cols * rows > 700 ? 0.16 : 0.28);
-  const fancy = cw > 10 * dpr && ch > 10 * dpr;
-
-  g.save();
-  g.shadowColor = 'rgba(90,50,20,.28)';
-  g.shadowBlur = 22 * dpr;
-  g.shadowOffsetY = 12 * dpr;
-  roundRect(g, board.x - 10 * dpr, board.y + depth, board.w + 20 * dpr, board.h + 8 * dpr, 26 * dpr);
-  g.fillStyle = '#c8884c';
-  g.fill();
-  g.restore();
+  const rad = Math.min(cw, ch) * (cols * rows > 700 ? 0.16 : cols * rows === 1 ? 0.18 : 0.28);
 
   if (dense) {
+    const thick = Math.max(4 * dpr, board.depth * 0.28);
+    g.save();
+    g.shadowColor = 'rgba(70,40,16,.28)';
+    g.shadowBlur = 18 * dpr;
+    g.shadowOffsetY = 10 * dpr;
+    roundRect(g, board.x, board.y + thick * 0.4, board.w, board.h, 10 * dpr);
+    g.fillStyle = '#6a4324';
+    g.fill();
+    g.restore();
     g.drawImage(ensureMosaic(), board.x, board.y, board.w, board.h);
     return;
   }
@@ -277,37 +376,10 @@ function drawJelly() {
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
       const i = (y * cols + x) * 4;
-      const r = data[i], gc = data[i + 1], b = data[i + 2];
       const px = board.x + x * cw + gap / 2;
       const py = board.y + y * ch + gap / 2;
       const pw = Math.max(1, cw - gap), ph = Math.max(1, ch - gap);
-
-      roundRect(g, px, py + depth * 0.55, pw, ph, rad);
-      g.fillStyle = shade(r, gc, b, -42);
-      g.fill();
-
-      roundRect(g, px, py, pw, ph, rad);
-      if (fancy) {
-        const lg = g.createLinearGradient(px, py, px + pw * 0.2, py + ph);
-        lg.addColorStop(0, shade(r, gc, b, 38));
-        lg.addColorStop(.45, shade(r, gc, b, 8));
-        lg.addColorStop(1, shade(r, gc, b, -10));
-        g.fillStyle = lg;
-      } else {
-        g.fillStyle = shade(r, gc, b, 6);
-      }
-      g.fill();
-
-      if (pw > 7 && ph > 7) {
-        g.fillStyle = 'rgba(255,255,255,.42)';
-        roundRect(g, px + pw * 0.14, py + ph * 0.12, pw * 0.38, Math.max(2, ph * 0.16), rad);
-        g.fill();
-        if (fancy) {
-          g.fillStyle = 'rgba(255,255,255,.18)';
-          roundRect(g, px + pw * 0.58, py + ph * 0.62, pw * 0.22, ph * 0.1, rad);
-          g.fill();
-        }
-      }
+      drawBlock(px, py, pw, ph, data[i], data[i + 1], data[i + 2], board.depth, rad);
     }
   }
 }
@@ -315,45 +387,332 @@ function drawJelly() {
 function drawKnife() {
   if (!knife) return;
   const vertical = knife.axis === 'v';
+  const blade = Math.max(board.w, board.h) * 0.72;
   g.save();
   g.translate(knife.x, knife.y);
-  g.rotate(vertical ? 0.04 : -Math.PI / 2);
-  g.shadowColor = 'rgba(40,20,8,.28)';
-  g.shadowBlur = 10 * dpr;
-  g.fillStyle = '#e8edf3';
+  g.rotate(vertical ? 0.08 : -Math.PI / 2 + 0.08);
+  g.shadowColor = 'rgba(40,20,8,.3)';
+  g.shadowBlur = 12 * dpr;
+  g.shadowOffsetX = 4 * dpr;
+  g.fillStyle = '#dfe6ee';
   g.beginPath();
-  g.moveTo(-8 * dpr, -board.h * 0.42);
-  g.lineTo(16 * dpr, -board.h * 0.46);
-  g.lineTo(20 * dpr, board.h * 0.38);
-  g.lineTo(-12 * dpr, board.h * 0.34);
+  g.moveTo(-7 * dpr, -blade * 0.52);
+  g.lineTo(11 * dpr, -blade * 0.56);
+  g.lineTo(15 * dpr, blade * 0.34);
+  g.lineTo(-10 * dpr, blade * 0.3);
   g.closePath();
   g.fill();
   g.fillStyle = '#ffffff';
-  g.fillRect(-1 * dpr, -board.h * 0.44, 4 * dpr, board.h * 0.8);
+  g.fillRect(-1.2 * dpr, -blade * 0.54, 3.2 * dpr, blade * 0.84);
+  g.fillStyle = '#c5ced8';
+  g.fillRect(8 * dpr, -blade * 0.5, 3 * dpr, blade * 0.78);
   g.fillStyle = '#8d5a34';
-  roundRect(g, -11 * dpr, board.h * 0.34, 26 * dpr, 42 * dpr, 6 * dpr);
+  roundRect(g, -12 * dpr, blade * 0.3, 28 * dpr, 52 * dpr, 7 * dpr);
+  g.fill();
+  g.fillStyle = '#c9a078';
+  roundRect(g, -8 * dpr, blade * 0.36, 8 * dpr, 38 * dpr, 4 * dpr);
   g.fill();
   g.restore();
 }
 
+function hopPose(now) {
+  if (!hop || hop.id !== runId) return null;
+  const t = (now - hop.start) / 1000;
+  if (t >= 1.35) { hop = null; return null; }
+  let y = 0, sx = 1, sy = 1, rot = 0;
+  if (t < 0.1) {
+    const u = t / 0.1;
+    sy = 1 - 0.035 * u;
+    sx = 1 + 0.022 * u;
+  } else if (t < 0.42) {
+    const u = (t - 0.1) / 0.32;
+    const arc = Math.sin(u * Math.PI);
+    y = -arc * 12 * dpr;
+    sy = 1.03 - 0.035 * arc;
+    sx = 0.985 + 0.015 * arc;
+    rot = Math.sin(u * Math.PI) * 0.012;
+  } else {
+    const u = t - 0.42;
+    const damp = Math.exp(-u * 3.6);
+    y = -Math.abs(Math.sin(u * 13)) * 3.5 * dpr * damp;
+    sy = 1 + Math.sin(u * 15) * 0.028 * damp;
+    sx = 1 - Math.sin(u * 15) * 0.02 * damp;
+    rot = Math.sin(u * 11) * 0.014 * damp;
+  }
+  return { y, sx, sy, rot };
+}
+
+function hopFrame(now) {
+  if (!hop) { draw(); return; }
+  draw();
+  if (hop) requestAnimationFrame(hopFrame);
+}
+
+function startHop() {
+  if (reduce || !photo) { hop = null; draw(); return; }
+  hop = { start: performance.now(), id: runId };
+  requestAnimationFrame(hopFrame);
+}
+
+function idleMascot() {
+  return !!(mascot && !cutting && !finished && cols * rows === 1);
+}
+
+function idleHintMetrics() {
+  const size = Math.max(12 * dpr, Math.min(board.w * 0.034, 18 * dpr));
+  const maxW = board.w * 0.72;
+  g.save();
+  g.font = `700 ${size}px "Hiragino Maru Gothic ProN","Yu Gothic UI","Noto Sans JP",sans-serif`;
+  const lines = hintLines(($('hint').textContent || '').trim(), maxW);
+  g.restore();
+  const lineH = size * 1.32;
+  return { size, maxW, lines, lineH, hintH: Math.max(lineH, lineH * lines.length) };
+}
+
+function mascotBox() {
+  const hint = idleHintMetrics();
+  const gap = 10 * dpr;
+  const maxW = Math.min(board.w * 0.7, 310 * dpr);
+  const maxH = Math.min(Math.max(board.h * 1.05, 120 * dpr), 310 * dpr);
+  const scale = Math.min(maxW / mascot.width, maxH / mascot.height);
+  const w = mascot.width * scale;
+  const h = mascot.height * scale;
+  const groupH = h + gap + hint.hintH;
+  let y = board.y + (board.h - groupH) / 2;
+  const overflow = y + groupH - (board.y + board.h - 12 * dpr);
+  if (overflow > 0) y -= overflow;
+  return {
+    x: board.x + (board.w - w) / 2,
+    y,
+    w, h
+  };
+}
+
+function drawBerry(x, y, s, rot) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(rot);
+  g.fillStyle = 'rgba(206, 64, 88, .58)';
+  g.beginPath();
+  g.ellipse(0, 0, s * 0.52, s * 0.74, 0, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = 'rgba(255, 176, 186, .5)';
+  g.beginPath();
+  g.ellipse(-s * 0.12, -s * 0.16, s * 0.16, s * 0.26, -0.3, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = 'rgba(255, 232, 214, .7)';
+  for (const [sx, sy] of [[-0.12, 0.08], [0.1, -0.02], [0.02, 0.22], [-0.04, -0.18]]) {
+    g.beginPath();
+    g.ellipse(sx * s, sy * s, s * 0.045, s * 0.07, 0.4, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.restore();
+}
+
+function drawSpark(x, y, s) {
+  g.save();
+  g.translate(x, y);
+  g.strokeStyle = 'rgba(255,255,255,.82)';
+  g.lineWidth = Math.max(1.2 * dpr, s * 0.18);
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(0, -s);
+  g.lineTo(0, s);
+  g.moveTo(-s, 0);
+  g.lineTo(s, 0);
+  g.stroke();
+  g.restore();
+}
+
+function drawIdleJellyDecor() {
+  if (!(samplePlay && !cutting && !finished && cols * rows === 1)) return;
+  const gap = Math.max(0.6 * dpr, Math.min(board.w, board.h) * 0.07);
+  const px = board.x + gap / 2;
+  const py = board.y + gap / 2;
+  const pw = Math.max(1, board.w - gap);
+  const ph = Math.max(1, board.h - gap);
+  const rad = Math.min(pw, ph) * 0.18;
+  g.save();
+  roundRect(g, px, py, pw, ph, rad);
+  g.clip();
+
+  const cream = g.createLinearGradient(px, py + ph * 0.62, px, py + ph);
+  cream.addColorStop(0, 'rgba(255, 236, 220, 0)');
+  cream.addColorStop(0.45, 'rgba(255, 236, 220, .28)');
+  cream.addColorStop(1, 'rgba(255, 228, 206, .5)');
+  g.fillStyle = cream;
+  g.fillRect(px, py + ph * 0.58, pw, ph * 0.42);
+
+  const berries = [
+    [0.16, 0.34, 0.11, -0.4],
+    [0.18, 0.78, 0.12, 0.35],
+    [0.78, 0.3, 0.1, 0.5],
+    [0.86, 0.7, 0.12, -0.25],
+    [0.84, 0.5, 0.09, 0.15],
+    [0.12, 0.58, 0.09, 0.7]
+  ];
+  for (const [ux, uy, us, rot] of berries) {
+    drawBerry(px + pw * ux, py + ph * uy, Math.min(pw, ph) * us, rot);
+  }
+  drawSpark(px + pw * 0.22, py + ph * 0.22, 5.5 * dpr);
+  drawSpark(px + pw * 0.74, py + ph * 0.2, 4.5 * dpr);
+  drawSpark(px + pw * 0.9, py + ph * 0.48, 3.8 * dpr);
+  drawSpark(px + pw * 0.34, py + ph * 0.58, 3.4 * dpr);
+  g.restore();
+}
+
+function drawJellyLabel() {
+  if (!idleMascot()) return;
+  const box = mascotBox();
+  g.save();
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  g.shadowColor = 'rgba(70,40,16,.22)';
+  g.shadowBlur = 16 * dpr;
+  g.shadowOffsetY = 8 * dpr;
+  g.drawImage(mascot, box.x, box.y, box.w, box.h);
+  g.restore();
+}
+
+function hintLines(text, maxW) {
+  const lines = [];
+  let line = '';
+  for (const ch of text) {
+    const next = line + ch;
+    if (line && g.measureText(next).width > maxW) {
+      lines.push(line);
+      line = ch;
+    } else {
+      line = next;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function drawIdleHint() {
+  if (!idleMascot() || $('hint').classList.contains('off')) return;
+  const box = mascotBox();
+  const hint = idleHintMetrics();
+  g.save();
+  g.font = `700 ${hint.size}px "Hiragino Maru Gothic ProN","Yu Gothic UI","Noto Sans JP",sans-serif`;
+  g.textAlign = 'center';
+  g.textBaseline = 'top';
+  g.fillStyle = 'rgba(106, 58, 72, .92)';
+  const top = box.y + box.h + 10 * dpr;
+  hint.lines.forEach((line, i) => g.fillText(line, board.x + board.w / 2, top + i * hint.lineH));
+  g.restore();
+}
+
+function loadMascot() {
+  const img = new Image();
+  img.onload = () => { mascot = img; draw(); };
+  img.src = 'upload-mascot.png';
+}
+
+function hitJelly(clientX, clientY) {
+  const rect = cv.getBoundingClientRect();
+  const x = (clientX - rect.left) * (cv.width / Math.max(1, rect.width));
+  const y = (clientY - rect.top) * (cv.height / Math.max(1, rect.height));
+  const padX = 8 * dpr, padTop = 8 * dpr, padBot = board.depth + 10 * dpr;
+  const onJelly = x >= board.x - padX && x <= board.x + board.w + padX
+    && y >= board.y - padTop && y <= board.y + board.h + padBot;
+  if (onJelly) return true;
+  if (!idleMascot()) return false;
+  const box = mascotBox();
+  const pad = 10 * dpr;
+  return x >= box.x - pad && x <= box.x + box.w + pad
+    && y >= box.y - pad && y <= box.y + box.h + pad;
+}
+
 function draw() {
+  document.body.classList.toggle('idle', idleMascot() && !$('hint').classList.contains('off'));
   drawTable();
-  drawJelly();
+  const pose = hopPose(performance.now());
+  if (pose) {
+    const cx = board.x + board.w / 2, cy = board.y + board.h / 2;
+    g.save();
+    g.translate(cx, cy + pose.y);
+    g.rotate(pose.rot);
+    g.scale(pose.sx, pose.sy);
+    g.translate(-cx, -cy);
+    drawJelly();
+    drawIdleJellyDecor();
+    drawJellyLabel();
+    drawIdleHint();
+    g.restore();
+  } else {
+    drawJelly();
+    drawIdleJellyDecor();
+    drawJellyLabel();
+    drawIdleHint();
+  }
   drawKnife();
+}
+
+function ensureAudio() {
+  audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
 }
 
 function beep(freq, dur, type) {
   if (!soundOn) return;
   try {
-    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-    const o = audioCtx.createOscillator();
-    const gn = audioCtx.createGain();
+    const ctx = ensureAudio();
+    const o = ctx.createOscillator();
+    const gn = ctx.createGain();
     o.type = type || 'triangle';
     o.frequency.value = freq;
-    gn.gain.setValueAtTime(0.045, audioCtx.currentTime);
-    gn.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
-    o.connect(gn); gn.connect(audioCtx.destination);
-    o.start(); o.stop(audioCtx.currentTime + dur);
+    gn.gain.setValueAtTime(0.045, ctx.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+    o.connect(gn); gn.connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime + dur);
+  } catch {}
+}
+
+function cutSound(step) {
+  if (!soundOn) return;
+  try {
+    const ctx = ensureAudio();
+    const t = ctx.currentTime;
+    const dur = Math.max(0.045, 0.11 - step * 0.004);
+    const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      const fade = Math.pow(1 - i / data.length, 1.8);
+      data[i] = (Math.random() * 2 - 1) * fade;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 1600 + step * 90;
+    filter.Q.value = 0.9;
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.setValueAtTime(0.16, t);
+    noiseGain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(filter); filter.connect(noiseGain); noiseGain.connect(ctx.destination);
+    src.start(t);
+
+    const thud = ctx.createOscillator();
+    const thudGain = ctx.createGain();
+    thud.type = 'sine';
+    thud.frequency.setValueAtTime(168 - Math.min(40, step * 3), t);
+    thud.frequency.exponentialRampToValueAtTime(72, t + 0.08);
+    thudGain.gain.setValueAtTime(0.07, t);
+    thudGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    thud.connect(thudGain); thudGain.connect(ctx.destination);
+    thud.start(t); thud.stop(t + 0.1);
+
+    const click = ctx.createOscillator();
+    const clickGain = ctx.createGain();
+    click.type = 'triangle';
+    click.frequency.setValueAtTime(920 + step * 18, t);
+    clickGain.gain.setValueAtTime(0.035, t);
+    clickGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+    click.connect(clickGain); clickGain.connect(ctx.destination);
+    click.start(t); click.stop(t + 0.05);
   } catch {}
 }
 
@@ -370,46 +729,62 @@ function nextStage() {
     draw();
     return;
   }
-  stage += 1;
-  const [nc, nr] = stages[stage];
+  const [nc, nr] = stages[stage + 1];
   const axis = nc !== cols ? 'v' : 'h';
-  cols = nc; rows = nr;
-  colorCache = null;
-  mosaicBmp = null;
-  animateCut(axis, () => { if (id === runId) nextStage(); });
+  animateCut(axis, () => {
+    if (id !== runId) return;
+    stage += 1;
+    cols = nc; rows = nr;
+    colorCache = null;
+    mosaicBmp = null;
+    draw();
+    nextStage();
+  });
 }
 
 function animateCut(axis, done) {
-  if (reduce) { knife = null; draw(); beep(240, 0.05); done(); return; }
-  const speed = Math.max(0.06, 0.42 - stage * 0.03);
+  if (reduce) {
+    knife = null;
+    cutSound(stage);
+    draw();
+    done();
+    return;
+  }
+  const speed = Math.max(0.07, 0.46 - stage * 0.032);
   const start = performance.now();
   const dur = speed * 1000;
   const id = runId;
   cutting = true;
+  cutSound(stage);
   function frame(now) {
     if (id !== runId) return;
     const t = Math.min(1, (now - start) / dur);
-    if (axis === 'v') knife = { axis, x: board.x + board.w * t, y: board.y + board.h * 0.5 };
-    else knife = { axis, x: board.x + board.w * 0.5, y: board.y + board.h * t };
+    const eased = t * t * (3 - 2 * t);
+    if (axis === 'v') knife = { axis, x: board.x + board.w * eased, y: board.y + board.h * 0.5 };
+    else knife = { axis, x: board.x + board.w * 0.5, y: board.y + board.h * eased };
     draw();
     if (t < 1) requestAnimationFrame(frame);
-    else { knife = null; beep(170 + stage * 10, 0.055); draw(); done(); }
+    else { knife = null; draw(); done(); }
   }
   requestAnimationFrame(frame);
 }
 
 function startCut() {
   if (cutting || finished) return;
+  hop = null;
   cutting = true;
+  layoutBoard();
   $('hint').classList.add('off');
   $('again').disabled = false;
-  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-  nextStage();
+  try { ensureAudio(); } catch {}
+  draw();
+  const id = runId;
+  setTimeout(() => { if (id === runId && cutting && !finished) nextStage(); }, reduce ? 0 : 320);
 }
 
 function resetGame() {
   rebuildStages();
-  draw();
+  startHop();
 }
 
 function loadFile(file) {
@@ -417,9 +792,11 @@ function loadFile(file) {
   const url = URL.createObjectURL(file);
   const img = new Image();
   img.onload = () => {
+    samplePlay = false;
     setPhotoFromImage(img);
     URL.revokeObjectURL(url);
-    draw();
+    resize();
+    startCut();
   };
   img.onerror = () => {
     URL.revokeObjectURL(url);
@@ -456,34 +833,25 @@ function savePng() {
   }, 'image/png');
 }
 
+function askImage() {
+  if (cutting) return;
+  $('file').value = '';
+  $('file').click();
+}
+
 cv.addEventListener('pointerdown', e => {
-  if (hideUi) { hideUi = false; document.body.classList.remove('bare'); return; }
-  if (e.target === cv) startCut();
+  if (e.target === cv && hitJelly(e.clientX, e.clientY)) askImage();
 });
 window.addEventListener('keydown', e => {
-  if (e.code === 'Space') { e.preventDefault(); startCut(); }
+  if (e.code === 'Space') { e.preventDefault(); askImage(); }
 });
-$('pick').onclick = () => $('file').click();
 $('file').onchange = e => loadFile(e.target.files[0]);
 $('again').onclick = resetGame;
 $('save').onclick = savePng;
-$('words').onclick = () => { $('panel').hidden = false; };
-$('closePanel').onclick = () => {
-  captionOn = $('capOn').checked;
-  captionText = $('capText').value || 'できあがり';
-  $('panel').hidden = true;
-};
-$('snd').onclick = () => {
-  soundOn = !soundOn;
-  $('snd').setAttribute('aria-pressed', String(soundOn));
-  $('snd').textContent = soundOn ? '♪' : '×';
-};
-$('hide').onclick = () => { hideUi = true; document.body.classList.add('bare'); };
 window.addEventListener('resize', resize);
 
-$('capOn').checked = false;
-$('capText').value = captionText;
 resize();
+loadMascot();
 makeSample();
 })();
 </script>
