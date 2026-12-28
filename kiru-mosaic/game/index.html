@@ -19,8 +19,8 @@
 <style>
 :root{color-scheme:light;--ink:#46301f;--wood:#e6cda6;--cream:#fff8ee;--accent:#d9593f}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--wood);touch-action:none}
-body{position:fixed;inset:0;color:var(--ink);font:500 14px/1.5 "Hiragino Maru Gothic ProN","Yu Gothic UI","Noto Sans JP",sans-serif;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--wood);touch-action:none}
+body{position:fixed;inset:0;color:var(--ink);font:500 14px/1.5 "Hiragino Maru Gothic ProN","Yu Gothic UI","Noto Sans JP",sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #scene{position:absolute;inset:-4%;transform-origin:50% 50%}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #table{pointer-events:none}
@@ -55,7 +55,7 @@ button:disabled{opacity:.45;cursor:default}
 #panel label{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;font-size:16px;font-weight:700}
 #capOn{appearance:none;-webkit-appearance:none;flex:none;width:54px;height:32px;margin:0;border-radius:16px;background:#cbb595;cursor:pointer;background-image:radial-gradient(circle at 16px 16px,#fff 12px,#fff0 12.5px);transition:background .2s}
 #capOn:checked{background-color:#d9593f;background-image:radial-gradient(circle at 38px 16px,#fff 12px,#fff0 12.5px)}
-#capText{display:block;width:100%;margin:8px 0 12px;padding:10px 12px;border:2px solid #cfb085;border-radius:12px;font:inherit;font-size:16px;resize:none;user-select:text;background:#fff;color:var(--ink)}
+#capText{display:block;width:100%;margin:8px 0 12px;padding:10px 12px;border:2px solid #cfb085;border-radius:12px;font:inherit;font-size:16px;resize:none;user-select:text;-webkit-user-select:text;touch-action:manipulation;background:#fff;color:var(--ink)}
 #capText:disabled{opacity:.45}
 #closePanel{width:100%}
 #out{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:18px;background:linear-gradient(160deg,#f6e4c4,#e2c497);text-align:center}
@@ -73,16 +73,22 @@ button:disabled{opacity:.45;cursor:default}
 #out[data-mode=work] #done,#out[data-mode=work] #saveVid,#out[data-mode=work] .d,#out[data-mode=done] #film,#out[data-mode=done] .track,#out[data-mode=done] .note,#out[data-mode=done] .w,#out[data-mode=fail] .view,#out[data-mode=fail] .track,#out[data-mode=fail] .note,#out[data-mode=fail] #saveVid,#out[data-mode=fail] .w{display:none}
 #out[data-mode=done] #done{display:block}
 .bare nav,.bare header{opacity:0;visibility:hidden;pointer-events:none}
+#again.call{animation:call 1.6s ease-in-out infinite}
+@keyframes call{50%{transform:scale(1.05)}}
 @media (min-width:860px),(max-height:520px){header{text-align:left;left:28px;top:16px;right:auto}#langMenu{left:0;transform:none}nav{left:auto;right:28px;bottom:auto;top:18px;justify-content:flex-end}}
-@media (max-height:520px){header{top:8px}nav{top:10px}header p{font-size:13px}button{min-height:44px}}
+@media (max-height:520px){header{top:8px}nav{top:10px}#hint{font-size:13px}button{min-height:44px}}
 @media (max-width:859px) and (min-height:521px){
   #snd,#hide{position:fixed;top:10px;z-index:4}
   #snd{left:12px}#hide{right:12px}
   header{left:66px;right:66px;top:10px}
 }
+@media (max-width:859px) and (max-height:520px){#pick i{display:none}nav{gap:8px;right:14px}button{padding:0 12px}header{left:14px}#hint{font-size:12px}}
+@media (max-width:640px) and (max-height:520px){header{visibility:hidden}}
 @media (max-width:430px){#pick i{display:none}}
 @media (max-width:410px){nav{left:10px;right:10px;gap:8px}button{padding:0 15px}}
+@media (max-width:374px){#hint{font-size:13px}}
 @media (max-width:349px){nav{gap:6px}button{padding:0 11px;font-size:14px}#words,#snd,#hide{width:44px}}
+@media (prefers-reduced-motion:reduce){#again.call{animation:none}}
 </style>
 </head>
 <body class="notranslate">
@@ -98,7 +104,7 @@ button:disabled{opacity:.45;cursor:default}
     <div id="langMenu" role="listbox" hidden></div>
   </div>
 </header>
-<nav>
+<nav id="nav">
   <button id="pick" type="button"></button>
   <button id="again" type="button" disabled></button>
   <button id="exportBtn" type="button"></button>
@@ -186,7 +192,7 @@ let photo = null, samplePlay = true;
 let cols = 1, rows = 1, stage = 0, stages = [];
 let cutting = false, finished = false, knife = null;
 let soundOn = true;
-let audioCtx = null, audioBus = null, audioBank = null, lastVoice = 0;
+let audioCtx = null, audioBus = null, audioBank = null, audioComp = null, lastVoice = 0;
 const PITCH = 67 * Math.PI / 180, SIN_P = Math.sin(PITCH), COS_P = Math.cos(PITCH);
 let cam = { bw: 1.4, bh: 1.4, z: 0.20, D: 7, F: 1, cx: 0, cy: 0, look: 0, lookTo: 0 };
 let runId = 0, photoRev = 0;
@@ -199,7 +205,7 @@ let resizeTimer = 0, lastSize = '';
 let cutReveal = null, cutAnim = null, rafId = 0;
 let waves = [], clock = 0, lastFrame = 0, playAt = 0;
 let knifeExit = null, resetFade = null, captionWait = false;
-let exporting = false, exportStop = false, filmUrl = '', filmFile = null;
+let exporting = false, exportStop = false, exportOffline = false, exportFilm = null, filmUrl = '', filmFile = null;
 let recHits = [], simClock = false;
 let tinyPhoto = null, tinyRev = -1;
 
@@ -245,22 +251,34 @@ function unproj(sx, sy, z) {
 }
 
 function resize() {
-  const area = Math.max(1, innerWidth * innerHeight);
-  dpr = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(2.4e6 / area));
-  W = Math.max(1, Math.round(innerWidth * dpr));
-  H = Math.max(1, Math.round(innerHeight * dpr));
+  if (exportFilm) {
+    dpr = Math.min(exportFilm.w, exportFilm.h) / 420;
+    W = Math.max(1, Math.round(exportFilm.w * 1.08));
+    H = Math.max(1, Math.round(exportFilm.h * 1.08));
+  } else {
+    const area = Math.max(1, innerWidth * innerHeight);
+    dpr = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(2.4e6 / area));
+    W = Math.max(1, Math.round(innerWidth * 1.08 * dpr));
+    H = Math.max(1, Math.round(innerHeight * 1.08 * dpr));
+  }
   tableCv.width = W; tableCv.height = H;
   cv.width = W; cv.height = H;
   fitCamera();
   drawTable();
   dropCache();
   draw();
+  moveScene();
   if ($('cap').classList.contains('on')) placeCaption();
   prepareAhead();
 }
 
+function releaseStage(st) {
+  const cv = st && st.cv ? st.cv : st;
+  if (cv) { cv.width = 0; cv.height = 0; }
+}
+
 function dropCache() {
-  for (const bmp of stageCache.values()) { bmp.width = 0; bmp.height = 0; }
+  for (const st of stageCache.values()) releaseStage(st);
   stageCache.clear();
   stageBmp = nextBmp = null;
   stageKey = nextKey = '';
@@ -278,20 +296,27 @@ function fitCamera() {
   cam.z = 0.20;
   cam.D = 3.0 * Math.max(cam.bw, cam.bh);
   cam.F = 1; cam.cx = 0; cam.cy = 0;
-  const bar = innerWidth >= 860 || innerHeight <= 520;
-  const topCss = bar ? ($('pick').getBoundingClientRect().bottom + 14) : (($('langWrap').getBoundingClientRect().bottom || $('snd').getBoundingClientRect().bottom) + 10);
-  const footCss = bar ? Math.max(12, innerHeight * 0.03) : (innerHeight - $('pick').getBoundingClientRect().top + 14);
-  const sideCss = bar ? Math.max(20, innerWidth * 0.04) : 14;
-  const padX = sideCss * dpr;
-  const padTop = topCss * dpr;
-  const padBot = footCss * dpr;
+  let padX, padTop, padBot;
+  if (exportFilm) {
+    padX = exportFilm.w * 0.085;
+    padTop = exportFilm.h * 0.085;
+    padBot = exportFilm.h * 0.085;
+  } else {
+    const bar = innerWidth >= 860 || innerHeight <= 520;
+    const topCss = bar ? ($('pick').getBoundingClientRect().bottom + 14) : (($('langWrap').getBoundingClientRect().bottom || $('snd').getBoundingClientRect().bottom) + 10);
+    const footCss = bar ? Math.max(12, innerHeight * 0.03) : (innerHeight - $('pick').getBoundingClientRect().top + 14);
+    const sideCss = bar ? Math.max(20, innerWidth * 0.04) : 14;
+    padX = (sideCss + innerWidth * 0.04) * dpr;
+    padTop = (topCss + innerHeight * 0.04) * dpr;
+    padBot = (footCss + innerHeight * 0.04) * dpr;
+  }
   const maxW = W - padX * 2, maxH = H - padTop - padBot;
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (const y of [-cam.bh / 2, cam.bh / 2]) for (const x of [-cam.bw / 2, cam.bw / 2]) for (const z of [0, cam.z]) {
     const p = proj(x, y, z);
     x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]);
   }
-  cam.F = Math.min(maxW / Math.max(1e-6, x1 - x0), maxH / Math.max(1e-6, y1 - y0)) * 0.97;
+  cam.F = Math.min(maxW / Math.max(1e-6, x1 - x0), maxH / Math.max(1e-6, y1 - y0)) * 0.965;
   cam.cx = padX + maxW / 2;
   cam.cy = padTop + maxH / 2 - (y0 + y1) / 2 * cam.F;
 }
@@ -433,14 +458,14 @@ function rebuildStages() {
   const maxC = land ? 128 : 64;
   const maxR = land ? 64 : 128;
   stages = [[1, 1]];
-  let c = land ? 2 : 1, r = land ? 1 : 2;
-  stages.push([c, r]);
+  let c = 1, r = 1, cutCols = land;
   while (c < maxC || r < maxR) {
-    if ((c / maxC) <= (r / maxR) && c < maxC) c = Math.min(maxC, c * 2);
+    if (cutCols && c < maxC) c = Math.min(maxC, c * 2);
     else if (r < maxR) r = Math.min(maxR, r * 2);
-    else c = Math.min(maxC, c * 2);
-    if (stages[stages.length - 1][0] === c && stages[stages.length - 1][1] === r) break;
+    else if (c < maxC) c = Math.min(maxC, c * 2);
+    else break;
     stages.push([c, r]);
+    cutCols = !cutCols;
   }
   runId += 1;
   stage = 0; cols = 1; rows = 1; finished = false; cutting = false; knife = null; knifeExit = null;
@@ -449,6 +474,7 @@ function rebuildStages() {
   cam.look = 0; cam.lookTo = 0;
   captionWait = false;
   $('again').disabled = true;
+  $('again').classList.remove('call');
   $('cap').classList.remove('on');
   $('hint').classList.remove('off');
   fitCamera();
@@ -690,13 +716,43 @@ function clipBoardTop() {
   g.clip();
 }
 
+const SPRITES = 7;
 function stageCacheKey(c, r) {
   return [photoRev, c, r, W, H, cam.F.toFixed(3), cam.cx.toFixed(1), cam.cy.toFixed(1)].join('|');
 }
+function layoutCells(c, r) {
+  const h = cam.z, cw = cam.bw / c, ch = cam.bh / r, gap = cellGap(c, r);
+  const cells = [];
+  let ax = 0, ay = 0, sh = 0;
+  for (let j = 0; j < r; j++) for (let q = 0; q < c; q++) {
+    const i = q % 2 ? c - 1 - (q >> 1) : q >> 1;
+    const x0 = -cam.bw / 2 + i * cw + gap / 2, x1 = -cam.bw / 2 + (i + 1) * cw - gap / 2;
+    const y0 = -cam.bh / 2 + j * ch + gap / 2, y1 = -cam.bh / 2 + (j + 1) * ch - gap / 2;
+    const P = [proj(x0, y0, h), proj(x1, y0, h), proj(x0, y1, h), proj(x1, y1, h), proj(x0, y1, 0), proj(x1, y1, 0)];
+    const X = Math.floor(Math.min(...P.map(p => p[0]))) - 2, Y = Math.floor(P[0][1]) - 2;
+    const w = Math.ceil(Math.max(...P.map(p => p[0]))) + 2 - X, t = Math.ceil(P[4][1]) + 2 - Y;
+    if (ax + w > W) { ax = 0; ay += sh; sh = 0; }
+    cells.push({ i, j, mx: (x0 + x1) / 2, my: (y0 + y1) / 2, X, Y, w, t, split: Math.round(P[2][1]) - Y, sx: ax, sy: ay, front: j === r - 1 });
+    ax += w; sh = Math.max(sh, t);
+  }
+  return { cells, height: Math.max(1, ay + sh) };
+}
 function startBake(c, r) {
+  const k = stages.findIndex(s => s[0] === c && s[1] === r);
+  const sprites = k >= 0 && k <= SPRITES;
   const canvas = document.createElement('canvas');
-  canvas.width = W; canvas.height = H;
-  return { key: stageCacheKey(c, r), c, r, canvas, ctx: canvas.getContext('2d'), i: 0, j: 0, phase: 0, data: cellColors(c, r), dense: c * r > 80 };
+  const job = { key: stageCacheKey(c, r), c, r, k, canvas, ctx: canvas.getContext('2d'), i: 0, j: 0, n: 0, phase: 0, data: cellColors(c, r), dense: !sprites && c * r > 80, sprites, cells: null };
+  if (sprites) {
+    const lay = layoutCells(c, r);
+    job.cells = lay.cells;
+    canvas.width = W; canvas.height = lay.height;
+  } else {
+    canvas.width = W; canvas.height = H;
+  }
+  return job;
+}
+function packStage(job) {
+  return { cv: job.canvas, cells: job.cells, k: job.k, c: job.c, r: job.r };
 }
 function bakeChunk(job, budget) {
   const t0 = performance.now();
@@ -704,7 +760,8 @@ function bakeChunk(job, budget) {
   g = job.ctx;
   try {
     if (job.phase === 0) {
-      job.ctx.clearRect(0, 0, W, H);
+      job.ctx.setTransform(1, 0, 0, 1, 0, 0);
+      job.ctx.clearRect(0, 0, job.canvas.width, job.canvas.height);
       if (job.dense) {
         const e = Math.min(cam.bw / job.c, cam.bh / job.r);
         paintBoardCore(cellGap(job.c, job.r) + e * 0.1);
@@ -713,15 +770,23 @@ function bakeChunk(job, budget) {
       if (performance.now() - t0 >= budget) return false;
     }
     while (job.phase === 1 && performance.now() - t0 < budget) {
-      if (job.j >= job.r) { job.phase = 2; break; }
-      const p = (job.j * job.c + job.i) * 4;
-      paintBlock(job.i, job.j, job.c, job.r, [job.data[p], job.data[p + 1], job.data[p + 2]], job.dense);
-      job.i += 1;
-      if (job.i >= job.c) { job.i = 0; job.j += 1; }
+      if (job.sprites) {
+        if (job.n >= job.cells.length) { job.phase = 2; break; }
+        const o = job.cells[job.n], p = (o.j * job.c + o.i) * 4;
+        job.ctx.setTransform(1, 0, 0, 1, o.sx - o.X, o.sy - o.Y);
+        paintBlock(o.i, o.j, job.c, job.r, [job.data[p], job.data[p + 1], job.data[p + 2]], false);
+        job.n += 1;
+      } else {
+        if (job.j >= job.r) { job.phase = 2; break; }
+        const p = (job.j * job.c + job.i) * 4;
+        paintBlock(job.i, job.j, job.c, job.r, [job.data[p], job.data[p + 1], job.data[p + 2]], job.dense);
+        job.i += 1;
+        if (job.i >= job.c) { job.i = 0; job.j += 1; }
+      }
     }
     if (job.phase === 2) {
-      const idx = stages.findIndex(s => s[0] === job.c && s[1] === job.r);
-      if (idx === stages.length - 1) {
+      job.ctx.setTransform(1, 0, 0, 1, 0, 0);
+      if (job.k === stages.length - 1) {
         g.save();
         clipBoardTop();
         g.globalCompositeOperation = 'source-atop';
@@ -738,7 +803,7 @@ function bakeChunk(job, budget) {
 function bakeStage(c, r) {
   const job = startBake(c, r);
   while (!bakeChunk(job, 1e9)) {}
-  return job.canvas;
+  return packStage(job);
 }
 function trimCache() {
   const keep = new Set();
@@ -747,8 +812,8 @@ function trimCache() {
   for (let k = Math.max(0, stage - 1); k <= Math.min(stages.length - 1, stage + 5); k++) {
     keep.add(stageCacheKey(stages[k][0], stages[k][1]));
   }
-  for (const [key, bmp] of stageCache) {
-    if (!keep.has(key)) { bmp.width = 0; bmp.height = 0; stageCache.delete(key); }
+  for (const [key, st] of stageCache) {
+    if (!keep.has(key)) { releaseStage(st); stageCache.delete(key); }
   }
 }
 function needsBake() {
@@ -770,7 +835,7 @@ function pumpBake(budget) {
   }
   if (!bakeWork) { trimCache(); return; }
   if (bakeChunk(bakeWork, budget)) {
-    stageCache.set(bakeWork.key, bakeWork.canvas);
+    stageCache.set(bakeWork.key, packStage(bakeWork));
     bakeFlush.drawImage(bakeWork.canvas, 0, 0, 1, 1, 0, 0, 1, 1);
     bakeWork = null;
     trimCache();
@@ -804,52 +869,46 @@ function ensureNext(nc, nr) {
   return nextBmp;
 }
 
-function clipReveal(axis, edge) {
-  const pad = Math.max(W, H) * 2;
-  const backZ = cam.z + 0.12, frontZ = 0;
-  let a, b, keep;
-  if (axis === 'v') {
-    const x = -cam.bw / 2 + cam.bw * edge;
-    a = proj(x, -cam.bh * 1.4, backZ);
-    b = proj(x, cam.bh * 1.4, frontZ);
-    keep = proj(x - cam.bw, 0, cam.z);
-  } else {
-    const y = cam.bh / 2 - cam.bh * edge;
-    a = proj(-cam.bw * 1.4, y, backZ);
-    b = proj(cam.bw * 1.4, y, frontZ);
-    keep = proj(0, y + cam.bh, cam.z);
-  }
-  const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
-  const ux = dx / len, uy = dy / len;
-  let nx = -uy, ny = ux;
-  if ((keep[0] - a[0]) * nx + (keep[1] - a[1]) * ny < 0) { nx = -nx; ny = -ny; }
-  const a0 = [a[0] - ux * pad, a[1] - uy * pad];
-  const b0 = [b[0] + ux * pad, b[1] + uy * pad];
+function clipReveal(axis, q) {
+  const h = cam.z, M = Math.max(cam.bw, cam.bh) * 1.1, e = cam.bh / 2;
+  const pts = axis === 'v'
+    ? [proj(-M, -M, h), proj(q, -M, h), proj(q, e, h), proj(q, e, 0), proj(q, M, 0), proj(-M, M, 0)]
+    : [proj(-M, q, h), proj(M, q, h), proj(M, M, h), proj(-M, M, h)];
   g.beginPath();
-  g.moveTo(a0[0] + nx * pad, a0[1] + ny * pad);
-  g.lineTo(a0[0], a0[1]);
-  g.lineTo(b0[0], b0[1]);
-  g.lineTo(b0[0] + nx * pad, b0[1] + ny * pad);
+  pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
   g.closePath();
   g.clip();
 }
 
-function addWave(axis, q, amp) {
-  if (reduce) return;
-  waves.push({ axis, q, amp, t: clock, reach: lerp(0.72, 0.32, stages.length > 1 ? stage / (stages.length - 1) : 0), hz: lerp(4.2, 6.2, stages.length > 1 ? stage / (stages.length - 1) : 0) });
+const WOBBLE = 1.65;
+function addWave(axis, q, amp, reach, hz, soft) {
+  if (reduce || amp * WOBBLE <= 0.0004) return;
+  waves.push({ axis, q, amp: amp * WOBBLE, t: clock, reach: reach == null ? 0.7 : reach, hz: hz == null ? 4.4 : hz, soft: soft == null ? 0.03 : soft });
 }
 function sway(axis, v, side) {
   let a = 0, b = 0;
   for (const o of waves) {
     if (o.axis !== axis) continue;
     const d = v - o.q, n = Math.abs(d);
-    const t = clock - o.t - n * 0.1 - Math.abs(side || 0) * 0.05;
+    const t = clock - o.t - n * 0.11 - Math.abs(side || 0) * 0.11 * 0.55;
     if (t <= 0) continue;
-    const env = o.amp * Math.exp(-t * 3.2 - n / o.reach);
-    a += d / (n + 0.03) * env * Math.sin(o.hz * Math.PI * 2 * t);
-    b += env * Math.sin(o.hz * Math.PI * 2 * 1.18 * t);
+    const env = o.amp * Math.exp(-t * 3.3 - n / o.reach);
+    a += d / (n + o.soft) * env * Math.sin(o.hz * Math.PI * 2 * t);
+    b += env * Math.sin(o.hz * Math.PI * 2 * 1.22 * t);
   }
   return [a, b];
+}
+function pokeBoard(x, y, amp) {
+  addWave('x', x || 0, amp || 0.022, 0.7, 4.4, 0.25);
+  addWave('y', y || 0, amp || 0.022, 0.7, 4.1, 0.25);
+}
+function chopWave(axis, i, line) {
+  const chop = CHOP[Math.min(stage, CHOP.length - 1)];
+  const every = Math.ceil(70 / chop);
+  if (i % every) return;
+  const last = Math.max(1, stages.length - 1);
+  const amp = 0.036 * Math.pow(Math.min(1, chop / 560), 0.62);
+  addWave(axis === 'v' ? 'x' : 'y', line, amp, lerp(0.75, 0.3, stage / last), lerp(4, 6.4, stage / last), lerp(0.05, 0.02, stage / last));
 }
 function boardBox() {
   const h = cam.z;
@@ -861,29 +920,55 @@ function boardBox() {
     y1: Math.min(H, Math.ceil(Math.max(...pts.map(p => p[1]))) + 14)
   };
 }
+function drawCells(st) {
+  const lift = cam.z * COS_P, bmp = st.cv, k = st.k;
+  for (const o of st.cells) {
+    if (o.w < 1 || o.t < 1) continue;
+    if (!waves.length || reduce) { g.drawImage(bmp, o.sx, o.sy, o.w, o.t, o.X, o.Y, o.w, o.t); continue; }
+    const bands = k < 6 ? clamp(Math.round(o.split / ((k < 4 ? 5 : 8) * dpr)), 1, 140) : 1;
+    const at = y => {
+      const Y = unproj(0, o.Y + y, cam.z)[1], s = proj(0, Y, cam.z)[2];
+      const a = sway('x', o.mx, Y), b = sway('y', bands > 1 ? Y : o.my, o.mx), q = (a[1] + b[1]) * 1.1;
+      return [a[0] * s, b[0] * SIN_P * s + q * lift * s * 1.4, q];
+    };
+    let a = at(0), yA = Math.round(o.Y + a[1]), r0 = 0;
+    for (let s = 1; s <= bands; s++) {
+      const r1 = Math.round(o.split * s / bands), b = at(r1), yB = Math.max(yA + 1, Math.round(o.Y + r1 + b[1]));
+      const dx = (a[0] + b[0]) / 2, q = (a[2] + b[2]) / 2, ww = o.w * (1 + q);
+      g.drawImage(bmp, o.sx, o.sy + r0, o.w, r1 - r0, o.X + dx - (ww - o.w) / 2, yA, ww, yB - yA);
+      a = b; yA = yB; r0 = r1;
+    }
+    const strips = o.front ? 6 : 1, tail = o.front ? o.t - o.split : Math.min(o.t - o.split, Math.ceil(o.split * 0.5));
+    const y0 = yA, y1 = Math.max(yA + 2, o.Y + o.split + tail);
+    for (let s = 0; s < strips; s++) {
+      const u0 = s / strips, u1 = (s + 1) / strips, f = o.front ? 1 - (u0 + u1) / 2 : 1;
+      const r2 = o.split + Math.round(tail * u0), r3 = o.split + Math.round(tail * u1);
+      const yT = Math.round(lerp(y0, y1, u0)), yU = Math.round(lerp(y0, y1, u1));
+      const ww = o.w * (1 + a[2] * (f + Math.sin(Math.PI * (1 - f)) * 0.8));
+      if (r3 > r2 && yU > yT) g.drawImage(bmp, o.sx, o.sy + r2, o.w, r3 - r2, o.X + a[0] * f * f - (ww - o.w) / 2, yT, ww, yU - yT);
+    }
+  }
+}
 function drawWobbly(bmp) {
   if (!waves.length || reduce) { g.drawImage(bmp, 0, 0); return; }
+  const h = cam.z;
   const box = boardBox();
-  if (box.y0 > 0) g.drawImage(bmp, 0, 0, W, box.y0, 0, 0, W, box.y0);
-  if (box.y1 < H) g.drawImage(bmp, 0, box.y1, W, H - box.y1, 0, box.y1, W, H - box.y1);
-  if (box.x0 > 0) g.drawImage(bmp, 0, box.y0, box.x0, box.y1 - box.y0, 0, box.y0, box.x0, box.y1 - box.y0);
-  if (box.x1 < W) g.drawImage(bmp, box.x1, box.y0, W - box.x1, box.y1 - box.y0, box.x1, box.y0, W - box.x1, box.y1 - box.y0);
-  const NX = 14, NY = 18;
-  const xs = [], ys = [];
-  for (let i = 0; i <= NX; i++) xs.push(Math.round(lerp(box.x0, box.x1, i / NX)));
-  for (let j = 0; j <= NY; j++) ys.push(Math.round(lerp(box.y0, box.y1, j / NY)));
+  const xL = box.x0, xR = box.x1;
+  const yT = box.y0, yM = Math.round(Math.max(proj(-cam.bw / 2, cam.bh / 2, h)[1], proj(cam.bw / 2, cam.bh / 2, h)[1])), yB = box.y1;
+  const NX = 12, NY = 16, xs = [], ys = [];
+  for (let i = 0; i <= NX; i++) xs.push(Math.round(lerp(xL, xR, i / NX)));
+  for (let j = 0; j <= NY; j++) ys.push(Math.round(lerp(yT, yM, j / NY)));
   const V = ys.map(y => xs.map(x => {
-    const wld = unproj(x, y, cam.z);
-    const s = proj(0, wld[1], cam.z)[2];
-    const ax = sway('x', wld[0], wld[1]);
-    const ay = sway('y', wld[1], wld[0]);
-    return [x + ax[0] * s, y + (ay[0] * SIN_P + (ax[1] + ay[1]) * cam.z * 0.9) * s];
+    const wld = unproj(x, y, h), s = proj(0, wld[1], h)[2];
+    return [Math.round(x + sway('x', wld[0], wld[1])[0] * s), Math.round(y + sway('y', wld[1], wld[0])[0] * SIN_P * s)];
   }));
   for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
-    const a = V[j][i], b = V[j][i + 1], c = V[j + 1][i];
-    const w = b[0] - a[0], t = c[1] - a[1];
-    const sw = xs[i + 1] - xs[i], sh = ys[j + 1] - ys[j];
-    if (w > 0.4 && t > 0.4 && sw > 0 && sh > 0) g.drawImage(bmp, xs[i], ys[j], sw, sh, a[0], a[1], w, t);
+    const a = V[j][i], b = V[j][i + 1], c = V[j + 1][i], w = b[0] - a[0], t = c[1] - a[1];
+    if (w > 0 && t > 0) g.drawImage(bmp, xs[i], ys[j], xs[i + 1] - xs[i], ys[j + 1] - ys[j], a[0], a[1], w, t);
+  }
+  for (let i = 0; i < NX; i++) {
+    const a = V[NY][i], b = V[NY][i + 1], w = b[0] - a[0], t = yB - a[1];
+    if (w > 0 && t > 0) g.drawImage(bmp, xs[i], yM, xs[i + 1] - xs[i], yB - yM, a[0], a[1], w, t);
   }
 }
 
@@ -901,7 +986,7 @@ function mixKnife(a, b, t) {
     x: lerp(a.x, b.x, t),
     y: lerp(a.y, b.y, t),
     yaw: lerp(a.yaw == null ? knifeYaw(a.axis) : a.yaw, b.yaw == null ? knifeYaw(b.axis) : b.yaw, t),
-    lift: lerp(a.lift || 0, b.lift || 0, t) + Math.sin(Math.PI * t) * 0.08
+    lift: lerp(a.lift || 0, b.lift || 0, t) + Math.sin(Math.PI * t) * 0.1
   };
 }
 
@@ -960,7 +1045,10 @@ function drawKnife() {
   g.restore();
 }
 
-function drawBoard(bmp) { drawWobbly(bmp); }
+function drawBoard(st) {
+  if (st.cells) drawCells(st);
+  else drawWobbly(st.cv);
+}
 
 function draw() {
   g = g0;
@@ -973,11 +1061,11 @@ function draw() {
   else {
     drawBoard(cur);
     g.save();
-    clipReveal(cutReveal.axis, cutReveal.hit / cutReveal.N);
+    clipReveal(cutReveal.axis, cutEdge(cutReveal.axis, cutReveal.hit, cutReveal.N));
     drawBoard(nextBmp);
     g.restore();
   }
-  drawKnife();
+  if (!reduce) drawKnife();
   if (resetFade) {
     const k = clamp(resetFade.t / 0.38, 0, 1);
     g.save();
@@ -989,15 +1077,16 @@ function draw() {
 }
 
 function needAnim() {
-  return !!(cutAnim || waves.length || cutting || knifeExit || resetFade || captionWait || Math.abs(cam.lookTo - cam.look) > 0.002);
+  return !!(cutAnim || waves.length || cutting || knifeExit || resetFade || captionWait || (finished && cam.lookTo < 1.12) || Math.abs(cam.lookTo - cam.look) > 0.002);
 }
 function scheduleFrame() { if (!rafId && !simClock) rafId = requestAnimationFrame(onFrame); }
 function tick(now) {
   const dt = lastFrame ? Math.min(0.05, (now - lastFrame) / 1000) : 0;
   lastFrame = now;
   clock += dt;
-  waves = waves.filter(o => clock - o.t < 1.65);
-  if (cutting || finished) cam.lookTo = Math.min(1, cam.lookTo + dt / 24.5);
+  waves = waves.filter(o => clock - o.t < 1.7);
+  if (cutting) cam.lookTo = Math.min(1, cam.lookTo + dt / 24.5);
+  else if (finished) cam.lookTo = Math.min(1.12, cam.lookTo + dt / 60);
   cam.look += (cam.lookTo - cam.look) * (1 - Math.exp(-dt * 4));
   if (cutAnim && cutAnim.id !== runId) { cutAnim = null; knife = null; cutReveal = null; }
   if (cutting && !cutAnim && !finished && clock >= playAt) {
@@ -1016,7 +1105,8 @@ function tick(now) {
     knife = mixKnife(knifeExit.from, knifeAway(), u * u);
     if (u >= 1) {
       knife = null; knifeExit = null;
-      if (captionWait) { captionWait = false; showCaption(); }
+      captionWait = false;
+      showCaption();
     }
   }
   if (cutAnim) {
@@ -1034,12 +1124,12 @@ function tick(now) {
       const hit = Math.min(A.N, i + (f >= HIT ? 1 : 0));
       if (hit > (cutReveal ? cutReveal.hit : 0)) {
         const line = cutLine(A.axis, hit - 1, A.N);
-        addWave(A.axis === 'v' ? 'x' : 'y', line, 0.03 * Math.pow(Math.min(1, A.chop / 560), 0.6));
+        chopWave(A.axis, hit - 1, line);
       }
       const u = clamp(f / HIT, 0, 1);
-      const travel = i ? smooth(clamp((u - 0.18) / 0.52, 0, 1)) : 1;
+      const travel = i ? smooth(clamp((u - 0.2) / 0.55, 0, 1)) : 1;
       const line = i ? lerp(lineAt(i - 1), lineAt(i), travel) : lineAt(0);
-      const lift = f >= HIT ? 0 : i ? A.up * Math.sin(Math.PI * Math.pow(u, 0.82)) : A.up * (1 - u * u * u);
+      const lift = f >= HIT ? 0 : i ? A.up * Math.sin(Math.PI * Math.pow(u, 0.8)) : A.up * (1 - u * u * u) + (u < 0.45 ? Math.sin(u / 0.45 * Math.PI) * 0.03 : 0);
       knife = knifeHome(A.axis, line, lift);
       cutReveal = { axis: A.axis, hit, N: A.N };
       if (elapsed >= A.io + A.chop * A.N) {
@@ -1063,9 +1153,9 @@ function onFrame(now) {
 }
 
 function moveScene() {
-  if (reduce) { $('scene').style.transform = ''; return; }
+  if (reduce && !exporting) { $('scene').style.transform = ''; return; }
   const t = cam.look;
-  $('scene').style.transform = 'rotate(' + lerp(1.05, -1.2, t).toFixed(3) + 'deg) scale(' + lerp(0.988, 1.042, t).toFixed(4) + ')';
+  $('scene').style.transform = 'rotate(' + lerp(1.1, -1.3, t).toFixed(3) + 'deg) scale(' + lerp(0.985, 1.045, t).toFixed(4) + ')';
 }
 
 const VOICES = [
@@ -1076,24 +1166,48 @@ const VOICES = [
 function makeVoice(v, seed, sr = 44100) {
   let q = (seed * 2654435761 + v.cracks) | 0;
   const rand = () => { q = q + 0x6D2B79F5 | 0; let t = Math.imul(q ^ q >>> 15, 1 | q); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const n = Math.floor(v.len * sr), out = new Float32Array(n);
-  const snap = v.snap * (.9 + rand() * .2);
+  const n = Math.floor(v.len * sr), out = new Float32Array(n), snap = v.snap * (.9 + rand() * .2);
   const crack = (t, f, amp, tau) => {
-    const a = Math.max(0, t * sr | 0), m = Math.min(n - a, tau * sr * 7 | 0), w = 2 * Math.PI * f / sr, p = rand() * 6.28;
-    for (let i = 0; i < m; i++) out[a + i] += amp * Math.exp(-i / (tau * sr)) * (.6 * Math.sin(p + w * i) + .4 * (rand() * 2 - 1));
+    const a = Math.max(0, t * sr | 0), m = Math.min(n - a, tau * sr * 7 | 0), w = 2 * Math.PI * f / sr, p = rand() * 6.28, bend = 1 - rand() * .25;
+    for (let i = 0; i < m; i++) out[a + i] += amp * Math.exp(-i / (tau * sr)) * (.6 * Math.sin(p + w * i * (1 - (1 - bend) * i / m)) + .4 * (rand() * 2 - 1));
   };
-  for (let i = 0; i < v.cracks; i++) crack(rand() * snap, v.lo + rand() * (v.hi - v.lo), 0.08 + rand() * 0.2, .0002 + rand() * .0008);
-  let peak = 0; for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(out[i]));
-  for (let i = 0; i < n; i++) out[i] *= v.peak / Math.max(peak, 1e-6);
+  const pitch = (a, b) => a * Math.pow(b / a, rand());
+  const knots = [rand() * .25, .35 + rand() * .2, .7 + rand() * .15];
+  for (let i = 0; i < v.cracks; i++) {
+    const u = rand() < .6 ? clamp(knots[rand() * 3 | 0] + (rand() + rand() - 1) * .13, 0, .98) : rand();
+    crack(u * snap, pitch(v.lo, v.hi), Math.min(1, .1 / Math.sqrt(rand() + .012)) * (.4 + .6 * u) * .85, .00016 + rand() * rand() * .0009);
+  }
+  const top = a => a.reduce((m, q) => Math.max(m, Math.abs(q)), 1e-6), g0 = .62 / top(out); for (let i = 0; i < n; i++) out[i] *= g0;
+  for (let i = 0; i < 22; i++) crack(snap + rand() * rand() * v.snap * .16, pitch(v.lo * .75, v.hi * .8), .12 + rand() * .3, .0003 + rand() * .0009);
+  for (let i = 0; i < v.cracks * .14; i++) crack(snap + .006 + rand() * rand() * v.snap * 1.1, pitch(v.lo * 1.4, v.hi), .04 + rand() * rand() * .3, .00015 + rand() * .0004);
+  let l1 = 0, l2 = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / sr, w = rand() * 2 - 1; l1 += (w - l1) * .42; const h = w - l1; l2 += (h - l2) * .42;
+    out[i] += (h - l2) * v.hiss * 1.6 * (t < snap ? Math.pow(t / snap, 1.5) : Math.exp(-(t - snap) * 150));
+  }
+  const wood = new Float32Array(n), at = snap * sr + 40 | 0, hit = Math.round(sr * .0016), ex = new Float32Array(hit); for (let i = 0; i < hit; i++) ex[i] = (rand() * 2 - 1) * Math.sin(Math.PI * (i + .5) / hit);
+  for (let k = 0; k < 13; k++) {
+    const f = v.low * Math.pow(1.27 + rand() * .06, k) * (.95 + rand() * .1), tau = (.0095 + rand() * .004) / Math.pow(1 + k * .45, .6), R = Math.exp(-1 / (tau * sr)), c = 2 * R * Math.cos(2 * Math.PI * f / sr), gk = Math.pow(.9, k) * Math.sin(2 * Math.PI * f / sr) * (.7 + rand() * .6);
+    let y1 = 0, y2 = 0;
+    for (let i = at; i < n; i++) { const y = (i - at < hit ? ex[i - at] : 0) + c * y1 - R * R * y2; y2 = y1; y1 = y; wood[i] += y * gk; }
+  }
+  const mix = v.board * top(out) / top(wood); for (let i = at; i < n; i++) out[i] += wood[i] * mix;
+  let peak = 0, dc = 0, px = 0;
+  for (let i = 0; i < n; i++) { const w = out[i]; dc = w - px + .985 * dc; px = w; out[i] = dc * Math.min(1, (n - i) / 300); peak = Math.max(peak, Math.abs(out[i])); }
+  for (let i = 0; i < n; i++) out[i] *= v.peak / peak;
   out.snap = snap;
   return out;
 }
 const samples = VOICES.map(v => [1, 2, 3, 4, 5, 6, 7, 8].map(seed => makeVoice(v, seed)));
 function soundGraph(ctx) {
   const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -5; comp.ratio.value = 6; comp.attack.value = .001; comp.release.value = .05;
   const bus = ctx.createGain();
   bus.gain.value = soundOn ? .95 : 0;
   bus.connect(comp); comp.connect(ctx.destination);
+  const room = ctx.createConvolver(), ir = ctx.createBuffer(2, ctx.sampleRate * .09 | 0, ctx.sampleRate), wet = ctx.createGain();
+  for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let l = 0; for (let i = 0; i < d.length; i++) { l += (Math.random() * 2 - 1 - l) * .7; d[i] = l * Math.exp(-i / d.length * 6); } }
+  room.buffer = ir; wet.gain.value = .12; bus.connect(room); room.connect(wet); wet.connect(comp);
   const bank = samples.map(row => row.map(s => { const b = ctx.createBuffer(1, s.length, 44100); b.getChannelData(0).set(s); return b; }));
   return { bus, bank, comp };
 }
@@ -1106,31 +1220,37 @@ function strike(ctx, bus, bank, q, when) {
 }
 function wakeAudio() {
   try {
-    if (!audioCtx) { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); const q = soundGraph(audioCtx); audioBus = q.bus; audioBank = q.bank; }
+    if (!audioCtx) { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); const q = soundGraph(audioCtx); audioBus = q.bus; audioBank = q.bank; audioComp = q.comp; }
     if (audioBus) audioBus.gain.value = soundOn ? .95 : 0;
     if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
   } catch { audioCtx = null; }
 }
 function chopSound(aheadMs, x) {
-  wakeAudio();
-  if (!soundOn || !audioCtx || !audioBank) return;
-  lastVoice = (lastVoice + 1) % 8;
-  const q = { z: stage < 5 ? 0 : stage < 9 ? 1 : 2, v: lastVoice, rate: .93 + Math.random() * .14, gain: .72 + Math.random() * .28, pan: clamp(x || 0, -0.86, 0.86) };
+  if (!soundOn) return;
+  if (!exportOffline) {
+    wakeAudio();
+    if (!audioCtx || !audioBank) return;
+  }
+  lastVoice = (lastVoice + 1 + (Math.random() * 6 | 0)) % 8;
+  const q = { z: stage < 5 ? 0 : stage < 9 ? 1 : 2, v: lastVoice, rate: .93 + Math.random() * .14 + (stage % 4) * .03, gain: .72 + Math.random() * .28, pan: clamp(x || 0, -0.86, 0.86) };
   const wait = aheadMs / 1000 - samples[q.z][q.v].snap / q.rate;
+  if (exporting) recHits.push({ z: q.z, v: q.v, rate: q.rate, gain: q.gain, pan: q.pan, at: clock + Math.max(0, wait) });
+  if (exportOffline) return;
   strike(audioCtx, audioBus, audioBank, q, audioCtx.currentTime + Math.max(0, wait));
-  if (exporting) recHits.push({ at: performance.now() + Math.max(0, wait) * 1000 });
 }
 
 function nextStage() {
   const id = runId;
   if (stage >= stages.length - 1) {
     finished = true; cutting = false;
+    pokeBoard(0, 0, 0.02);
     if (knife) knifeExit = { t: clock, from: { axis: knife.axis, x: knife.x, y: knife.y, yaw: knife.yaw, lift: knife.lift || 0 } };
     else knife = null;
     $('again').disabled = false;
+    $('again').classList.add('call');
     captionWait = true;
     $('cap').classList.remove('on');
-    if (!knifeExit || reduce) { captionWait = false; showCaption(); }
+    if (!knifeExit) { captionWait = false; showCaption(); }
     draw();
     scheduleFrame();
     return;
@@ -1150,10 +1270,9 @@ function nextStage() {
 }
 
 function animateCut(axis, nc, nr, done) {
-  if (reduce) { chopSound(0, 0); done(); return; }
-  const N = axis === 'v' ? cols : rows;
-  const chop = CHOP[Math.min(stage, CHOP.length - 1)];
-  const io = stage ? 330 : 520;
+  const N = reduce ? 1 : (axis === 'v' ? cols : rows);
+  const chop = reduce ? 60 : CHOP[Math.min(stage, CHOP.length - 1)];
+  const io = reduce ? 380 : (stage ? 330 : 520);
   const span = axis === 'v' ? cam.bw : cam.bh;
   cutting = true;
   if (!ensureNext(nc, nr)) return;
@@ -1162,24 +1281,20 @@ function animateCut(axis, nc, nr, done) {
     chopSound(io + (i + 0.64) * chop, line / (span / 2));
   }
   cutReveal = { axis, hit: 0, N };
-  cutAnim = { axis, N, chop, io, start: clock, done, id: runId, from: knife || knifeAway(), up: clamp(chop / 2400, 0.04, 0.18) };
+  cutAnim = { axis, N, chop, io, start: clock, done, id: runId, from: knife || knifeAway(), up: clamp(CHOP[Math.min(stage, CHOP.length - 1)] / 2400, 0.035, 0.17) };
   scheduleFrame();
 }
 
 function startCut() {
   if (cutting || finished || !photo) return;
   cutting = true;
+  knife = knifeAway();
   $('hint').classList.add('off');
   $('again').disabled = false;
   wakeAudio();
-  playAt = clock + (reduce ? 0 : 0.28);
+  playAt = clock;
   draw();
   scheduleFrame();
-}
-
-function pokeBoard(x, y, amp) {
-  addWave('x', x || 0, amp || 0.022);
-  addWave('y', y || 0, amp || 0.022);
 }
 
 function resetGame() {
@@ -1190,20 +1305,19 @@ function resetGame() {
   pokeBoard(0, 0, 0.03);
   drawTable();
   draw();
+  moveScene();
   prepareAhead();
   scheduleFrame();
 }
 
 function placeCaption() {
   const el = $('cap'), p = proj(0, 0, cam.z);
-  el.style.left = (p[0] / Math.max(1, W) * 100) + '%';
-  el.style.top = (p[1] / Math.max(1, H) * 100) + '%';
-  const boardW = cam.bw * p[2] / Math.max(1, W) * (cv.clientWidth || innerWidth);
-  const boardH = cam.bh * SIN_P * p[2] / Math.max(1, H) * (cv.clientHeight || innerHeight);
-  el.style.maxWidth = Math.max(96, boardW * 0.86).toFixed(1) + 'px';
+  const w = cam.bw * p[2] / dpr, h = cam.bh * SIN_P * p[2] / dpr;
+  el.style.left = p[0] / dpr + 'px';
+  el.style.top = p[1] / dpr + 'px';
+  el.style.maxWidth = '';
   el.style.fontSize = '100px';
-  const fit = Math.min(boardW * 0.16, boardH * 0.2, 100 * boardW * 0.84 / Math.max(1, el.offsetWidth), 100 * boardH * 0.72 / Math.max(1, el.offsetHeight));
-  el.style.fontSize = Math.max(18, fit).toFixed(1) + 'px';
+  el.style.fontSize = Math.min(w * 0.17, h * 0.2, 100 * w * 0.86 / Math.max(1, el.offsetWidth), 100 * h * 0.8 / Math.max(1, el.offsetHeight)).toFixed(1) + 'px';
 }
 
 function showCaption() {
@@ -1213,116 +1327,298 @@ function showCaption() {
   $('cap').classList.toggle('on', !!show);
 }
 
-function loadFile(file) {
-  if (!file) return;
+async function decodePhoto(file) {
   const url = URL.createObjectURL(file);
-  const img = new Image();
-  img.onload = () => { samplePlay = false; setPhotoFromImage(img); URL.revokeObjectURL(url); resize(); };
-  img.onerror = () => { URL.revokeObjectURL(url); $('hint').textContent = T.hintError; $('hint').classList.remove('off'); };
-  img.src = url;
+  try {
+    const img = new Image();
+    img.src = url;
+    await new Promise((ok, ng) => { img.onload = ok; img.onerror = ng; });
+    if (!img.naturalWidth || !img.naturalHeight) throw 0;
+    return img;
+  } catch {
+    const bmp = await createImageBitmap(file);
+    if (!bmp.width || !bmp.height) throw 0;
+    return bmp;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+async function loadFile(file) {
+  if (!file) return;
+  try {
+    const img = await decodePhoto(file);
+    samplePlay = false;
+    setPhotoFromImage(img);
+    resize();
+    $('hint').textContent = T.hint;
+    $('hint').classList.remove('off');
+  } catch {
+    $('hint').textContent = T.hintError;
+    $('hint').classList.remove('off');
+  }
 }
 
 function filmSize() {
-  const a = photo.width / photo.height;
-  const frames = [[720, 1280], [720, 960], [720, 720], [960, 720], [1280, 720]];
+  const a = photo.width / photo.height / 0.92;
+  const frames = [[1080, 1920], [1080, 1440], [1080, 1080], [1440, 1080], [1920, 1080]];
   return frames.reduce((p, q) => Math.abs(Math.log(q[0] / q[1] / a)) < Math.abs(Math.log(p[0] / p[1] / a)) ? q : p);
 }
 
 function composeExport() {
   const film = $('film'), x = film.getContext('2d');
+  const w = film.width, h = film.height, t = cam.look;
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  x.globalAlpha = 1;
   x.fillStyle = '#e6cda6';
-  x.fillRect(0, 0, film.width, film.height);
-  const scale = Math.max(film.width / W, film.height / H);
-  const dw = W * scale, dh = H * scale;
-  const dx = (film.width - dw) / 2, dy = (film.height - dh) / 2;
-  x.drawImage(tableCv, dx, dy, dw, dh);
-  x.drawImage(cv, dx, dy, dw, dh);
-  if ($('cap').classList.contains('on')) {
+  x.fillRect(0, 0, w, h);
+  x.translate(w / 2, h / 2);
+  x.rotate(lerp(1.1, -1.3, t) * Math.PI / 180);
+  const s = lerp(0.985, 1.045, t);
+  x.scale(s, s);
+  x.translate(-W / 2, -H / 2);
+  x.drawImage(tableCv, 0, 0);
+  x.drawImage(cv, 0, 0);
+  if ($('cap').classList.contains('on') && words.text.trim()) {
     const p = proj(0, 0, cam.z);
-    const sx = dx + p[0] * scale, sy = dy + p[1] * scale;
-    const boardW = cam.bw * p[2] * scale;
+    const boardW = cam.bw * p[2];
     x.fillStyle = '#fff';
-    x.font = '800 ' + Math.round(Math.min(boardW * 0.16, film.width * 0.08)) + 'px sans-serif';
+    x.font = '700 ' + Math.round(Math.min(boardW * 0.16, w * 0.08)) + 'px sans-serif';
     x.textAlign = 'center';
     x.textBaseline = 'middle';
     x.shadowColor = '#2a1005cc';
-    x.shadowBlur = film.width * 0.02;
-    x.fillText(words.text.trim(), sx, sy, boardW * 0.86);
+    x.shadowBlur = w * 0.02;
+    x.fillText(words.text.trim(), p[0], p[1], boardW * 0.86);
     x.shadowBlur = 0;
   }
 }
 
-async function exportVideo() {
-  if (exporting || !photo) return;
-  exporting = true; exportStop = false; recHits = []; simClock = true;
-  if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
-  const film = $('film');
-  const [fw, fh] = filmSize();
-  film.width = fw; film.height = fh;
-  $('out').hidden = false; $('out').classList.remove('done'); $('out').dataset.mode = 'work';
-  $('state').textContent = T.preparing; $('bar').style.width = '0%';
+const nap = ms => new Promise(r => setTimeout(r, ms));
+const bytes = (...p) => { p = p.map(q => typeof q === 'string' ? Uint8Array.from(q, c => c.charCodeAt(0)) : q instanceof Uint8Array ? q : Uint8Array.from(q)); const o = new Uint8Array(p.reduce((n, q) => n + q.length, 0)); let i = 0; for (const q of p) { o.set(q, i); i += q.length; } return o; };
+const u16 = v => [v >> 8 & 255, v & 255], u32 = v => [v >>> 24, v >>> 16 & 255, v >>> 8 & 255, v & 255], u32s = a => { const o = new Uint8Array(a.length * 4), d = new DataView(o.buffer); a.forEach((v, i) => d.setUint32(i * 4, v)); return o; };
+const box = (type, ...p) => { const b = bytes(...p); return bytes(u32(b.length + 8), type, b); }, full = (type, v, f, ...p) => box(type, [v, f >> 16, f >> 8 & 255, f & 255], ...p);
+const runs = a => { const o = []; for (const v of a) { if (o.length && o[o.length - 1][1] === v) o[o.length - 1][0]++; else o.push([1, v]); } return o; };
+const MATRIX = u32s([65536, 0, 0, 0, 65536, 0, 0, 0, 0x40000000]);
+function videoEntry(v) {
+  const cs = v.config.colorSpace || {}, P = { bt709: 1, bt470bg: 5, smpte170m: 6 }, Tm = { bt709: 1, smpte170m: 6, 'iec61966-2-1': 13 }, M = { rgb: 0, bt709: 1, bt470bg: 5, smpte170m: 6 };
+  const colr = cs.matrix in M ? box('colr', 'nclx', u16(P[cs.primaries] || 1), u16(Tm[cs.transfer] || 1), u16(M[cs.matrix]), [cs.fullRange ? 128 : 0]) : [];
+  return box('avc1', [0, 0, 0, 0, 0, 0], u16(1), new Uint8Array(16), u16(v.w), u16(v.h), u32(0x480000), u32(0x480000), u32(0), u16(1), new Uint8Array(32), u16(24), [255, 255], box('avcC', new Uint8Array(v.config.description)), colr);
+}
+function aacSetup(d) {
+  if (d && d.length <= 5 && d[0] >> 3 === 2) return d;
+  if (d) for (let i = 0; i < d.length - 3; i++) if (d[i] === 5) { let j = i + 1; while (d[j] === 0x80) j++; const n = d[j], q = d.subarray(j + 1, j + 1 + n); if (n >= 2 && n <= 5 && q.length === n && q[0] >> 3 === 2) return q; }
+  return Uint8Array.from([0x11, 0x90]);
+}
+const rawAac = b => b.length > 7 && b[0] === 255 && (b[1] & 0xf6) === 0xf0 ? b.subarray(b[1] & 1 ? 7 : 9) : b;
+function audioEntry(a) {
+  const head = [[0, 0, 0, 0, 0, 0], u16(1), new Uint8Array(8), u16(2), u16(16), u32(0), u32(a.rate * 65536 >>> 0)], d = a.config.description ? new Uint8Array(a.config.description) : null;
+  if (a.codec === 'opus') { const s = d ? d[10] | d[11] << 8 : 312; a.skip = s; return box('Opus', ...head, box('dOps', [0, 2], u16(s), u32(a.rate), u16(0), [0])); }
+  const asc = aacSetup(d); a.skip = 1024;
+  const tag = (t, ...p) => { const b = bytes(...p); return bytes([t, b.length], b); };
+  return box('mp4a', ...head, full('esds', 0, 0, tag(3, u16(2), [0], tag(4, [0x40, 0x15, 0, 0, 0], u32(192000), u32(160000), tag(5, asc)), tag(6, [2]))));
+}
+function muxMP4(v, a) {
+  const TS = 90000, step = v ? TS / v.fps : 0, order = v ? v.samples.map(s => Math.round(s.ts * v.fps / 1e6)) : [], late = Math.max(0, ...order.map((p, i) => i - p)), tracks = [];
+  if (v) tracks.push({ id: 1, scale: TS, samples: v.samples, durs: v.samples.map(() => step), entry: videoEntry(v), video: true, skip: late * step });
+  if (a) { const entry = audioEntry(a); tracks.push({ id: 2, scale: a.rate, samples: a.samples, durs: a.samples.map(s => a.codec === 'opus' ? Math.round((s.dur || 20000) * a.rate / 1e6) : 1024), entry, skip: a.skip }); }
+  const secs = v ? v.samples.length / v.fps : a.samples.length * 1024 / a.rate;
+  const chunks = []; for (const t of tracks) { t.at = 0; t.time = 0; t.chunks = []; }
+  for (let s = .5; tracks.some(t => t.at < t.samples.length); s += .5) for (const t of tracks) {
+    const from = t.at; while (t.at < t.samples.length && t.time / t.scale < s) t.time += t.durs[t.at++];
+    if (t.at > from) { const c = { from, n: t.at - from, off: 0, t }; t.chunks.push(c); chunks.push(c); }
+  }
+  const moov = () => box('moov', full('mvhd', 0, 0, u32s([0, 0, 1000, Math.round(secs * 1000), 65536]), u16(256), new Uint8Array(10), MATRIX, new Uint8Array(24), u32(3)), ...tracks.map(t => {
+    const total = t.durs.reduce((p, q) => p + q, 0), stsc = []; t.chunks.forEach((c, i) => { if (!i || stsc[stsc.length - 2] !== c.n) stsc.push(i + 1, c.n, 1); });
+    const stbl = [full('stsd', 0, 0, u32(1), t.entry), (r => full('stts', 0, 0, u32(r.length), u32s(r.flat())))(runs(t.durs))];
+    if (t.video) { const key = t.samples.flatMap((s, i) => s.key ? [i + 1] : []); stbl.push(full('stss', 0, 0, u32(key.length), u32s(key))); if (late) { const r = runs(order.map((p, i) => (p - i + late) * step)); stbl.push(full('ctts', 0, 0, u32(r.length), u32s(r.flat()))); } }
+    stbl.push(full('stsc', 0, 0, u32(stsc.length / 3), u32s(stsc)), full('stsz', 0, 0, u32(0), u32(t.samples.length), u32s(t.samples.map(s => s.data.length))), full('stco', 0, 0, u32(t.chunks.length), u32s(t.chunks.map(c => c.off))));
+    return box('trak', full('tkhd', 0, 3, u32s([0, 0, t.id, 0, Math.round(secs * 1000), 0, 0]), u16(0), u16(t.video ? 0 : 1), u16(t.video ? 0 : 256), u16(0), MATRIX, u32(t.video ? v.w * 65536 : 0), u32(t.video ? v.h * 65536 : 0)),
+      t.skip ? box('edts', full('elst', 0, 0, u32s([1, Math.round(secs * 1000), t.skip, 65536]))) : [],
+      box('mdia', full('mdhd', 0, 0, u32s([0, 0, t.scale, total]), u16(0x55c4), u16(0)), full('hdlr', 0, 0, u32(0), t.video ? 'vide' : 'soun', new Uint8Array(12), t.video ? 'Video\0' : 'Sound\0'),
+        box('minf', t.video ? full('vmhd', 0, 1, new Uint8Array(8)) : full('smhd', 0, 0, new Uint8Array(4)), box('dinf', full('dref', 0, 0, u32(1), full('url ', 0, 1))), box('stbl', ...stbl))));
+  }));
+  const ftyp = box('ftyp', 'isom', u32(512), 'isomiso2avc1mp41'); let off = ftyp.length + moov().length + 8; const start = off;
+  for (const c of chunks) { c.off = off; for (let i = 0; i < c.n; i++) off += c.t.samples[c.from + i].data.length; }
+  return new Blob([ftyp, moov(), bytes(u32(off - start + 8), 'mdat'), ...chunks.flatMap(c => c.t.samples.slice(c.from, c.from + c.n).map(s => s.data))], { type: 'video/mp4' });
+}
+const taken = c => { const data = new Uint8Array(c.byteLength); c.copyTo(data); return { data, ts: c.timestamp, dur: c.duration, key: c.type === 'key' }; };
+async function pickVideo(w, h) {
+  if (!window.VideoEncoder || !window.VideoFrame) return null;
+  for (const fps of [60, 30]) for (const codec of ['avc1.64002a', 'avc1.4d002a', 'avc1.42002a', 'avc1.640028', 'avc1.420028']) {
+    const c = { codec, width: w, height: h, framerate: fps, bitrate: Math.round(w * h * (fps === 60 ? 6.2 : 4.4)), avc: { format: 'avc' } };
+    try { if ((await VideoEncoder.isConfigSupported(c)).supported) return c; } catch {}
+  }
+  return null;
+}
+async function pickAudio(codec) {
+  const c = { codec, sampleRate: 48000, numberOfChannels: 2, bitrate: 160000 };
+  try { return window.AudioEncoder && (await AudioEncoder.isConfigSupported(c)).supported ? c : null; } catch { return null; }
+}
+async function encodeSound(conf, secs, hits) {
+  const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext, ctx = new Off(2, Math.ceil(secs * 48000), 48000), room = soundGraph(ctx);
+  for (const q of hits) strike(ctx, room.bus, room.bank, q, Math.max(0, q.at));
+  const buf = await ctx.startRendering(); let top = 0; for (let k = 0; k < 2; k++) for (const q of buf.getChannelData(k)) top = Math.max(top, Math.abs(q));
+  const up = top ? Math.min(3, .89 / top) : 1, out = { rate: 48000, codec: conf.codec, samples: [], config: {} }; let err = null;
+  const enc = new AudioEncoder({ output: (c, m) => { if (m && m.decoderConfig) out.config = m.decoderConfig; const q = taken(c); if (conf.codec !== 'opus') q.data = rawAac(q.data); out.samples.push(q); }, error: e => { err = e; } });
+  enc.configure(conf);
+  for (let i = 0; i < buf.length; i += 9600) {
+    const n = Math.min(9600, buf.length - i), data = new Float32Array(n * 2); for (let k = 0; k < 2; k++) data.set(buf.getChannelData(k).subarray(i, i + n).map(q => q * up), k * n);
+    const a = new AudioData({ format: 'f32-planar', sampleRate: 48000, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(i / .048), data }); enc.encode(a); a.close();
+    if (err) throw err;
+  }
+  await enc.flush(); enc.close(); if (err) throw err;
+  return out;
+}
+function exportWaiting() {
+  if (finished || !cutting) return false;
+  if (stage < stages.length - 1) {
+    const [nc, nr] = stages[stage + 1];
+    if (!stageCache.has(stageCacheKey(nc, nr))) return true;
+  }
+  return false;
+}
+function exportDone(hold) {
+  return finished && hold > 2800 && !knifeExit && !captionWait;
+}
+
+function setOutMode(mode) {
+  $('out').dataset.mode = mode || '';
+  $('out').hidden = !mode;
+  const lock = !!mode;
+  $('scene').inert = lock;
+  $('nav').inert = lock;
+  document.querySelector('header').inert = lock;
+}
+function beginExportSim() {
+  recHits = [];
+  clock = 0; lastFrame = 0;
   resetGame();
-  document.body.classList.add('bare');
+  composeExport();
+}
+function exportProgress() {
+  const p = finished ? 100 : Math.min(96, Math.round(stage / Math.max(1, stages.length - 1) * 100));
+  $('bar').style.width = p + '%';
+  $('state').textContent = T.exporting(p);
+}
+async function renderFile(vc) {
+  const film = $('film'), v = { w: film.width, h: film.height, fps: vc.framerate, samples: [], config: null };
+  let err = null, n = 0, hold = 0, started = false;
+  exportOffline = true;
+  const enc = new VideoEncoder({ output: (c, m) => { if (m && m.decoderConfig) v.config = m.decoderConfig; v.samples.push(taken(c)); }, error: e => { err = e; } });
+  try {
+    enc.configure(vc);
+    for (let end = false; !end; n++) {
+      while (exportWaiting() && !exportStop) { pumpBake(24); await nap(4); }
+      if (exportStop) return null;
+      const t = n / v.fps;
+      if (!started && t >= 0.7) { started = true; startCut(); }
+      tick(1000 + t * 1000);
+      composeExport();
+      const f = new VideoFrame(film, { timestamp: Math.round(n * 1e6 / v.fps), duration: Math.round(1e6 / v.fps) });
+      enc.encode(f, { keyFrame: n % (v.fps * 2) === 0 });
+      f.close();
+      while (enc.encodeQueueSize > 6 && !err) await nap(2);
+      if (finished) hold += 1000 / v.fps;
+      if (n % 3 === 0) { exportProgress(); await nap(0); }
+      if (err) throw err;
+      end = exportDone(hold);
+    }
+    await enc.flush(); if (err) throw err;
+  } finally { if (enc.state !== 'closed') enc.close(); }
+  const aac = soundOn ? await pickAudio('mp4a.40.2') : null;
+  const opus = soundOn && !aac ? await pickAudio('opus') : null;
+  return muxMP4(v, (aac || opus) && recHits.length ? await encodeSound(aac || opus, n / v.fps, recHits) : null);
+}
+async function recordLive() {
+  const film = $('film');
   const canManual = !!(film.captureStream && window.MediaRecorder);
   const stream = canManual ? film.captureStream(0) : null;
-  if (!stream || !window.MediaRecorder) {
-    exporting = false; simClock = false; document.body.classList.remove('bare');
-    $('state').textContent = T.exportFail; $('out').dataset.mode = 'fail'; return;
-  }
+  if (!stream || !window.MediaRecorder) return null;
+  exportOffline = false;
   wakeAudio();
   let dest = null;
-  if (audioCtx && audioBus && soundOn) {
+  if (audioCtx && audioComp && soundOn) {
     dest = audioCtx.createMediaStreamDestination();
-    audioBus.connect(dest);
+    audioComp.connect(dest);
     dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
   }
   const types = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
   const mime = types.find(t => MediaRecorder.isTypeSupported(t)) || '';
-  const rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 6e6 } : undefined);
+  const rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 9e6 } : undefined);
   const parts = [];
   rec.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
   const stopped = new Promise(ok => rec.onstop = ok);
   rec.start();
-  clock = 0; lastFrame = 0;
-  startCut();
   const fps = 30, step = 1000 / fps;
-  let frame = 0, hold = 0;
+  let frame = 0, hold = 0, started = false;
   const track = stream.getVideoTracks()[0];
   const t0 = performance.now();
   await new Promise(ok => {
     const go = async () => {
       if (exportStop) return ok();
-      tick(frame * step);
+      const t = frame / fps;
+      if (!started && t >= 0.7) { started = true; startCut(); }
+      tick(1000 + frame * step);
       composeExport();
       if (track && track.requestFrame) track.requestFrame();
-      const p = finished ? 100 : Math.min(96, Math.round(stage / Math.max(1, stages.length - 1) * 100));
-      $('bar').style.width = p + '%';
-      $('state').textContent = T.exporting(p);
+      exportProgress();
       if (finished) hold += step;
       frame += 1;
-      if (finished && hold > 2800 && !knifeExit && !captionWait) return ok();
+      if (exportDone(hold)) return ok();
       const wait = t0 + frame * step - performance.now();
-      await new Promise(r => setTimeout(r, Math.max(0, wait)));
+      await nap(Math.max(0, wait));
       go();
     };
     go();
   });
   if (rec.state !== 'inactive') rec.stop();
   await stopped;
-  if (dest) try { audioBus.disconnect(dest); } catch {}
-  exporting = false; simClock = false; lastFrame = 0;
-  document.body.classList.remove('bare');
-  if (exportStop) { $('out').hidden = true; $('out').dataset.mode = ''; resetGame(); return; }
+  if (dest) try { audioComp.disconnect(dest); } catch {}
+  stream.getTracks().forEach(t => t.stop());
+  if (exportStop) return null;
   const blob = new Blob(parts, { type: rec.mimeType || 'video/webm' });
-  if (!blob.size) { $('state').textContent = T.exportFail; $('out').dataset.mode = 'fail'; return; }
+  return blob.size ? blob : null;
+}
+async function exportVideo() {
+  if (exporting || !photo) return;
+  if (!$('panel').hidden) closePanel();
+  exporting = true; exportStop = false; exportOffline = false; recHits = []; simClock = true;
+  if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+  const film = $('film');
+  const [fw, fh] = filmSize();
+  film.width = fw; film.height = fh;
+  exportFilm = { w: fw, h: fh };
+  $('out').classList.remove('done');
+  setOutMode('work');
+  $('state').textContent = T.preparing; $('bar').style.width = '0%';
+  resize();
+  beginExportSim();
+  document.body.classList.add('bare');
+  let lock = null;
+  try { lock = await navigator.wakeLock.request('screen'); } catch {}
+  let blob = null;
+  try {
+    const vc = await pickVideo(fw, fh);
+    if (vc) {
+      try { blob = await renderFile(vc); }
+      catch (e) { console.warn(e); if (!exportStop) beginExportSim(); }
+    }
+    if (!blob && !exportStop) blob = await recordLive();
+  } catch (e) { console.warn(e); }
+  if (lock) try { lock.release(); } catch {}
+  exporting = false; exportOffline = false; simClock = false; lastFrame = 0; exportFilm = null;
+  document.body.classList.remove('bare');
+  resize();
+  if (exportStop) { setOutMode(''); resetGame(); return; }
+  if (!blob || !blob.size) { $('state').textContent = T.exportFail; setOutMode('fail'); resetGame(); return; }
   filmFile = new File([blob], blob.type.includes('mp4') ? 'kiru-mosaic.mp4' : 'kiru-mosaic.webm', { type: blob.type });
   if (filmUrl) URL.revokeObjectURL(filmUrl);
   filmUrl = URL.createObjectURL(filmFile);
   $('done').src = filmUrl;
-  $('out').classList.add('done'); $('out').dataset.mode = 'done';
+  $('out').classList.add('done'); setOutMode('done');
   $('state').textContent = T.done((filmFile.size / 1048576).toFixed(1));
   $('bar').style.width = '100%';
   $('done').play().catch(() => {});
+  resetGame();
 }
 
 async function saveVideo() {
@@ -1363,45 +1659,61 @@ $('langMenu').onclick = e => {
   showCaption();
 };
 document.addEventListener('click', e => { if (!$('langWrap').contains(e.target)) $('langMenu').hidden = true; });
-$('pick').onclick = () => { if (cutting) return; $('file').value = ''; $('file').click(); };
-$('file').onchange = e => loadFile(e.target.files[0]);
-$('again').onclick = () => { if (!finished && !cutting) return; resetGame(); };
-$('exportBtn').onclick = exportVideo;
-$('words').onclick = () => { $('panel').hidden = !$('panel').hidden; };
-$('closePanel').onclick = () => { $('panel').hidden = true; };
-$('capOn').onchange = () => { words.on = $('capOn').checked; try { localStorage.setItem('kiru-local-words', JSON.stringify(words)); } catch {} showCaption(); };
-$('capText').oninput = () => { words.text = $('capText').value; try { localStorage.setItem('kiru-local-words', JSON.stringify(words)); } catch {} showCaption(); };
-$('snd').onclick = () => { soundOn = !soundOn; $('snd').setAttribute('aria-pressed', String(soundOn)); if (audioBus) audioBus.gain.value = soundOn ? .95 : 0; };
-$('capOn').addEventListener('change', () => { $('capText').disabled = !$('capOn').checked; });
-$('hide').onclick = () => bare(true);
-$('saveVid').onclick = saveVideo;
-$('stopOut').onclick = () => { exportStop = true; if (!exporting) { $('out').hidden = true; $('out').dataset.mode = ''; $('done').pause(); } };
-cv.addEventListener('pointerup', e => {
-  wakeAudio();
-  if (photo) {
-    const rect = cv.getBoundingClientRect();
-    const sx = (e.clientX - rect.left) * (W / Math.max(1, rect.width));
-    const sy = (e.clientY - rect.top) * (H / Math.max(1, rect.height));
-    const wld = unproj(sx, sy, cam.z);
-    addWave('x', wld[0], 0.02);
-    addWave('y', wld[1], 0.02);
-    scheduleFrame();
-  }
-  if (!$('panel').hidden) return;
-  if (document.body.classList.contains('bare')) { bare(false); return; }
-  if (!cutting && !finished) startCut();
-});
-cv.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); if (!cutting && !finished) startCut(); } });
-window.addEventListener('resize', () => {
+function closePanel() {
+  $('panel').hidden = true;
+  $('capText').blur();
+  onResize();
+}
+function onResize() {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
+    if (exporting || document.activeElement === $('capText')) return;
     const s = innerWidth + 'x' + innerHeight;
     if (s === lastSize) return;
     lastSize = s;
     if (samplePlay && photo && !cutting && !finished) makeSample();
     else resize();
   }, 160);
+}
+$('pick').onclick = () => { $('file').value = ''; $('file').click(); };
+$('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; loadFile(f); };
+$('again').onclick = () => { if (!finished && !cutting) return; resetGame(); };
+$('exportBtn').onclick = exportVideo;
+$('words').onclick = () => { $('panel').hidden = !$('panel').hidden; };
+$('closePanel').onclick = closePanel;
+$('capOn').onchange = () => { words.on = $('capOn').checked; try { localStorage.setItem('kiru-local-words', JSON.stringify(words)); } catch {} showCaption(); };
+$('capText').oninput = () => { words.text = $('capText').value; try { localStorage.setItem('kiru-local-words', JSON.stringify(words)); } catch {} showCaption(); };
+$('snd').onclick = () => { soundOn = !soundOn; $('snd').setAttribute('aria-pressed', String(soundOn)); if (audioBus) audioBus.gain.value = soundOn ? .95 : 0; };
+$('capOn').addEventListener('change', () => { $('capText').disabled = !$('capOn').checked; });
+$('hide').onclick = () => { if (!$('panel').hidden) closePanel(); bare(true); };
+$('saveVid').onclick = saveVideo;
+$('stopOut').onclick = () => { exportStop = true; if (!exporting) { setOutMode(''); $('done').pause(); } };
+cv.addEventListener('pointerup', e => {
+  wakeAudio();
+  if (exporting || !$('out').hidden) return;
+  if (!$('panel').hidden) { closePanel(); return; }
+  if (photo) {
+    const rect = cv.getBoundingClientRect();
+    const sx = (e.clientX - rect.left) * (W / Math.max(1, rect.width));
+    const sy = (e.clientY - rect.top) * (H / Math.max(1, rect.height));
+    const wld = unproj(sx, sy, cam.z);
+    pokeBoard(wld[0], wld[1], 0.022);
+    scheduleFrame();
+  }
+  if (document.body.classList.contains('bare')) { bare(false); return; }
+  if (!cutting && !finished) startCut();
 });
+cv.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); if (!cutting && !finished) startCut(); } });
+$('panel').addEventListener('keydown', e => { if (e.key === 'Escape' && !e.isComposing) { e.preventDefault(); closePanel(); $('words').focus(); } });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!$('panel').hidden) { closePanel(); return; }
+  document.body.classList.remove('bare');
+});
+for (const t of ['touchstart', 'touchmove']) document.addEventListener(t, e => { if ((t === 'touchmove' && !$('out').contains(e.target) || e.target === cv) && e.cancelable) e.preventDefault(); }, { passive: false });
+for (const t of ['gesturestart', 'gesturechange', 'dblclick', 'contextmenu', 'dragstart']) document.addEventListener(t, e => { if (e.target !== $('capText') && !$('out').contains(e.target)) e.preventDefault(); }, { passive: false });
+addEventListener('wheel', e => e.preventDefault(), { passive: false });
+window.addEventListener('resize', onResize);
 $('capOn').checked = words.on;
 $('capText').value = words.text;
 $('capText').disabled = !words.on;
