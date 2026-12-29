@@ -253,11 +253,11 @@ const QUIZ_BANK = [
   { id: 'shrimp', group: 'sushi', name: 'えび寿司', src: 'quiz/shrimp.jpg' },
   { id: 'eel', group: 'sushi', name: 'うなぎ寿司', src: 'quiz/eel.jpg' }
 ];
-const QUIZ_SHOW_AT = 64;
-const QUIZ_GUESS_MS = 15000;
+const QUIZ_SHOW_MS = 3000;
+const QUIZ_GUESS_MS = 10000;
 let quizOn = false, quizHold = false, quizSolved = false, quizChoicesOn = false;
 let quizLevel = 0, quizLives = 3, quizOrder = [], quizWrong = [], quizChoiceNames = [];
-let quizTimer = 0, quizTick = 0, quizDeadline = 0;
+let quizTimer = 0, quizTick = 0, quizDeadline = 0, quizStartedAt = 0;
 
 function applyLang(code) {
   lang = I18N[code] ? code : 'ja';
@@ -1562,7 +1562,6 @@ function nextStage() {
     if (knife) knifeExit = { t: clock, from: { axis: knife.axis, x: knife.x, y: knife.y, yaw: knife.yaw, lift: knife.lift || 0 } };
     else knife = null;
     if (quizOn) {
-      if (!quizSolved && !quizChoicesOn) showQuizChoices(false);
       draw();
       scheduleFrame();
       return;
@@ -1616,6 +1615,7 @@ function startCut() {
   $('again').disabled = false;
   wakeAudio();
   playAt = clock;
+  if (quizOn) startQuizCountdown();
   draw();
   scheduleFrame();
 }
@@ -1988,26 +1988,29 @@ function quizSecondsLeft() {
 function updateQuizHud() {
   if (!quizOn) return;
   let text = '第' + (quizLevel + 1) + '問 / 12　のこり ' + quizLives + '回';
-  const counting = quizChoicesOn && !quizHold && !quizSolved && quizDeadline;
+  const counting = !quizHold && !quizSolved && quizDeadline;
   if (counting) text += '　あと ' + quizSecondsLeft() + '秒';
   $('quizMeta').textContent = text;
-  $('quizMeta').classList.toggle('urgent', !!(counting && quizSecondsLeft() <= 5));
+  $('quizMeta').classList.toggle('urgent', !!(counting && quizSecondsLeft() <= 3));
 }
 function stopQuizCountdown() {
   clearInterval(quizTick);
   quizTick = 0;
   quizDeadline = 0;
+  quizStartedAt = 0;
   if ($('quizMeta')) $('quizMeta').classList.remove('urgent');
 }
 function startQuizCountdown() {
   if (quizDeadline) return;
-  quizDeadline = Date.now() + QUIZ_GUESS_MS;
+  quizStartedAt = Date.now();
+  quizDeadline = quizStartedAt + QUIZ_GUESS_MS;
   updateQuizHud();
   quizTick = setInterval(() => {
-    if (!quizOn || quizHold || quizSolved || !quizChoicesOn) {
+    if (!quizOn || quizHold || quizSolved) {
       stopQuizCountdown();
       return;
     }
+    maybeShowQuizChoices();
     updateQuizHud();
     if (Date.now() >= quizDeadline) {
       stopQuizCountdown();
@@ -2051,17 +2054,16 @@ function showQuizChoices(reveal) {
     box.appendChild(b);
   }
   box.hidden = false;
-  $('hint').textContent = reveal ? '正解は「' + item.name + '」' : '15秒以内に名前を選んでください';
+  $('hint').textContent = reveal ? '正解は「' + item.name + '」' : '名前を選んでください';
   $('hint').classList.remove('off');
   if (reveal) stopQuizCountdown();
-  else startQuizCountdown();
   updateQuizHud();
   fitCamera();
   draw();
 }
 function maybeShowQuizChoices() {
   if (!quizOn || quizHold || quizSolved || quizChoicesOn) return;
-  if (cols * rows >= QUIZ_SHOW_AT) showQuizChoices(false);
+  if (quizStartedAt && Date.now() - quizStartedAt >= QUIZ_SHOW_MS) showQuizChoices(false);
 }
 function loadQuizImage(item) {
   return new Promise((ok, ng) => {
