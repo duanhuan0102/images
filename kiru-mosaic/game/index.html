@@ -2127,9 +2127,18 @@ function showQuizOver(text) {
 }
 function quizFail(reason) {
   const item = quizItem();
+  if (reason === 'timeout') {
+    if (quizChoicesOn) {
+      for (const b of $('quizChoices').querySelectorAll('button')) b.disabled = true;
+    }
+    $('hint').textContent = '時間切れ。';
+    $('hint').classList.remove('off');
+    showQuizOver('時間切れ。最初からやり直します。');
+    return;
+  }
   showQuizChoices(true);
   const ans = item ? item.name : '';
-  showQuizOver((reason === 'timeout' ? '時間切れ。' : 'ざんねん。') + '正解は「' + ans + '」。最初からやり直します。');
+  showQuizOver('ざんねん。正解は「' + ans + '」。最初からやり直します。');
 }
 function quizWin() {
   showQuizOver('12問クリア！おめでとう。');
