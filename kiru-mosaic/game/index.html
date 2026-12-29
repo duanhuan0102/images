@@ -358,11 +358,15 @@ function fitCamera() {
     const navBox = $('nav').getBoundingClientRect();
     const topCss = bar ? (navBox.bottom + 14) : (($('langWrap').getBoundingClientRect().bottom || $('snd').getBoundingClientRect().bottom) + 10);
     let footCss = bar ? Math.max(12, innerHeight * 0.03) : (innerHeight - navBox.top + 14);
-    if (quizOn && !$('quizChoices').hidden) {
-      const ch = $('quizChoices').getBoundingClientRect();
-      if (ch.height) footCss = Math.max(footCss, innerHeight - ch.top + 12);
+    if (quizOn) {
+      const mobile = !(innerWidth >= 860 || innerHeight <= 520);
+      let choiceFoot = (mobile ? 86 : 22) + 118;
+      if (!$('quizChoices').hidden) {
+        const ch = $('quizChoices').getBoundingClientRect();
+        if (ch.height) choiceFoot = Math.max(choiceFoot, innerHeight - ch.top + 12);
+      }
+      footCss = Math.max(footCss, choiceFoot) + 8;
     }
-    if (quizOn) footCss += 8;
     const sideCss = bar ? Math.max(20, innerWidth * 0.04) : 14;
     padX = (sideCss + innerWidth * 0.04) * dpr;
     padTop = (topCss + innerHeight * 0.04) * dpr;
@@ -1555,7 +1559,7 @@ function chopSound(aheadMs, x) {
 
 function nextStage() {
   const id = runId;
-  if (quizHold) return;
+  if (quizHold || cutAnim) return;
   if (stage >= stages.length - 1) {
     finished = true; cutting = false;
     pokeBoard(0, 0, 0.02);
@@ -1586,8 +1590,7 @@ function nextStage() {
     draw();
     prepareAhead();
     maybeShowQuizChoices();
-    if (quizOn && quizChoicesOn && !quizHold) setTimeout(() => { if (!quizHold) nextStage(); }, 1100);
-    else nextStage();
+    nextStage();
   });
 }
 
@@ -2058,7 +2061,6 @@ function showQuizChoices(reveal) {
   $('hint').classList.remove('off');
   if (reveal) stopQuizCountdown();
   updateQuizHud();
-  fitCamera();
   draw();
 }
 function maybeShowQuizChoices() {
