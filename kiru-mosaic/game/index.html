@@ -92,6 +92,7 @@ button:disabled{opacity:.45;cursor:default}
 #guess{color:#fff8ef;background:linear-gradient(160deg,#6eae72,#3f7d45);box-shadow:inset 1px 1px 2px #d7f0d8,inset -1px -2px 3px #2d5c3266,0 3px 0 #2f6234,2px 7px 12px #6b45204d}
 #quizHud{position:absolute;left:16px;right:16px;top:52px;text-align:center;pointer-events:none;z-index:3}
 #quizHud p{margin:0;display:inline-block;padding:6px 14px;border-radius:12px;background:#fffaf0e6;font-weight:700}
+#quizHud p.urgent{color:#fff8ef;background:linear-gradient(160deg,#ec7a61,#d9593f)}
 #quizChoices{position:absolute;left:12px;right:12px;bottom:78px;display:grid;grid-template-columns:1fr 1fr;gap:8px;z-index:4}
 #quizChoices[hidden],#quizHud[hidden],#quizOver[hidden],#guess[hidden]{display:none}
 #quizChoices button{min-height:46px;white-space:normal;padding:8px 10px}
@@ -253,9 +254,10 @@ const QUIZ_BANK = [
   { id: 'eel', group: 'sushi', name: 'うなぎ寿司', src: 'quiz/eel.jpg' }
 ];
 const QUIZ_SHOW_AT = 64;
+const QUIZ_GUESS_MS = 15000;
 let quizOn = false, quizHold = false, quizSolved = false, quizChoicesOn = false;
 let quizLevel = 0, quizLives = 3, quizOrder = [], quizWrong = [], quizChoiceNames = [];
-let quizTimer = 0;
+let quizTimer = 0, quizTick = 0, quizDeadline = 0;
 
 function applyLang(code) {
   lang = I18N[code] ? code : 'ja';
@@ -1560,7 +1562,7 @@ function nextStage() {
     if (knife) knifeExit = { t: clock, from: { axis: knife.axis, x: knife.x, y: knife.y, yaw: knife.yaw, lift: knife.lift || 0 } };
     else knife = null;
     if (quizOn) {
-      if (!quizSolved) quizFail('timeout');
+      if (!quizSolved && !quizChoicesOn) showQuizChoices(false);
       draw();
       scheduleFrame();
       return;
@@ -1979,9 +1981,39 @@ function shuffle(list) {
   return a;
 }
 function quizItem() { return quizOrder[quizLevel]; }
+function quizSecondsLeft() {
+  if (!quizDeadline) return 0;
+  return Math.max(0, Math.ceil((quizDeadline - Date.now()) / 1000));
+}
 function updateQuizHud() {
   if (!quizOn) return;
-  $('quizMeta').textContent = '第' + (quizLevel + 1) + '問 / 12　のこり ' + quizLives + '回';
+  let text = '第' + (quizLevel + 1) + '問 / 12　のこり ' + quizLives + '回';
+  const counting = quizChoicesOn && !quizHold && !quizSolved && quizDeadline;
+  if (counting) text += '　あと ' + quizSecondsLeft() + '秒';
+  $('quizMeta').textContent = text;
+  $('quizMeta').classList.toggle('urgent', !!(counting && quizSecondsLeft() <= 5));
+}
+function stopQuizCountdown() {
+  clearInterval(quizTick);
+  quizTick = 0;
+  quizDeadline = 0;
+  if ($('quizMeta')) $('quizMeta').classList.remove('urgent');
+}
+function startQuizCountdown() {
+  if (quizDeadline) return;
+  quizDeadline = Date.now() + QUIZ_GUESS_MS;
+  updateQuizHud();
+  quizTick = setInterval(() => {
+    if (!quizOn || quizHold || quizSolved || !quizChoicesOn) {
+      stopQuizCountdown();
+      return;
+    }
+    updateQuizHud();
+    if (Date.now() >= quizDeadline) {
+      stopQuizCountdown();
+      quizFail('timeout');
+    }
+  }, 200);
 }
 function setQuizUi() {
   document.body.classList.toggle('quiz', quizOn);
@@ -1995,6 +2027,7 @@ function setQuizUi() {
   updateQuizHud();
 }
 function hideQuizChoices() {
+  stopQuizCountdown();
   quizChoicesOn = false;
   quizChoiceNames = [];
   $('quizChoices').hidden = true;
@@ -2018,8 +2051,10 @@ function showQuizChoices(reveal) {
     box.appendChild(b);
   }
   box.hidden = false;
-  $('hint').textContent = reveal ? '正解は「' + item.name + '」' : 'この絵の名前を選んでください';
+  $('hint').textContent = reveal ? '正解は「' + item.name + '」' : '15秒以内に名前を選んでください';
   $('hint').classList.remove('off');
+  if (reveal) stopQuizCountdown();
+  else startQuizCountdown();
   updateQuizHud();
   fitCamera();
   draw();
@@ -2058,6 +2093,7 @@ async function startQuizLevel() {
 }
 function startQuizRun() {
   clearTimeout(quizTimer);
+  stopQuizCountdown();
   quizOrder = shuffle(QUIZ_BANK);
   quizLevel = 0;
   quizLives = 3;
@@ -2071,6 +2107,7 @@ function enterQuiz() {
 }
 function leaveQuiz() {
   clearTimeout(quizTimer);
+  stopQuizCountdown();
   quizOn = false; quizHold = false; quizSolved = false;
   hideQuizChoices();
   $('quizOver').hidden = true;
@@ -2088,7 +2125,7 @@ function quizFail(reason) {
   const item = quizItem();
   showQuizChoices(true);
   const ans = item ? item.name : '';
-  showQuizOver((reason === 'timeout' ? '切れ終わりました。' : 'ざんねん。') + '正解は「' + ans + '」。最初からやり直します。');
+  showQuizOver((reason === 'timeout' ? '時間切れ。' : 'ざんねん。') + '正解は「' + ans + '」。最初からやり直します。');
 }
 function quizWin() {
   showQuizOver('12問クリア！おめでとう。');
@@ -2101,6 +2138,7 @@ function onQuizGuess(name) {
     quizSolved = true;
     quizHold = true;
     cutting = false;
+    stopQuizCountdown();
     showQuizChoices(true);
     if (quizLevel >= 11) { quizWin(); return; }
     $('hint').textContent = '正解！つぎの絵へ';
