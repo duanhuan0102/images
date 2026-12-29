@@ -19,7 +19,7 @@
 <style>
 :root{color-scheme:light;--ink:#46301f;--wood:#e6cda6;--cream:#fff8ee;--accent:#d9593f}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--wood);touch-action:none}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#f4d7e4 center/cover no-repeat;touch-action:none}
 body{position:fixed;inset:0;color:var(--ink);font:500 14px/1.5 "Hiragino Maru Gothic ProN","Yu Gothic UI","Noto Sans JP",sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #scene{position:absolute;inset:-4%;transform-origin:50% 50%}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
@@ -189,6 +189,7 @@ if (urlLang && Object.keys(I18N).some(code => I18N[code].caption === words.text)
 
 let W = 0, H = 0, dpr = 1;
 let photo = null, samplePlay = true;
+let letterCity = '', letterCityReady = false;
 let cols = 1, rows = 1, stage = 0, stages = [];
 let cutting = false, finished = false, knife = null;
 let soundOn = true;
@@ -197,6 +198,8 @@ const PITCH = 67 * Math.PI / 180, SIN_P = Math.sin(PITCH), COS_P = Math.cos(PITC
 let cam = { bw: 1.4, bh: 1.4, z: 0.20, D: 7, F: 1, cx: 0, cy: 0, look: 0, lookTo: 0 };
 let runId = 0, photoRev = 0;
 let woodTex = null, colorCache = null, colorKey = '';
+const BG_SRCS = ['bg-sakura.jpg', 'bg-oshogatsu.jpg', 'bg-cafe.jpg'];
+let bgImg = null, bgReady = false, bgSrc = '';
 let stageBmp = null, nextBmp = null, stageKey = '', nextKey = '';
 let baseBmp = null, baseKey = '';
 let stageCache = new Map(), bakeJob = 0, bakeWork = null, bakeTimer = 0;
@@ -341,7 +344,36 @@ function makeWood() {
   return w2;
 }
 
+function pickBackground() {
+  let i = Math.floor(Math.random() * BG_SRCS.length);
+  try {
+    const q = new URLSearchParams(location.search).get('bg');
+    if (q !== null && q !== '') {
+      const n = Number(q);
+      if (Number.isInteger(n) && n >= 0 && n < BG_SRCS.length) i = n;
+    }
+  } catch {}
+  bgSrc = BG_SRCS[i];
+  const img = new Image();
+  img.decoding = 'async';
+  img.onload = () => {
+    bgImg = img;
+    bgReady = true;
+    document.documentElement.style.backgroundImage = 'url("' + bgSrc + '")';
+    document.body.style.backgroundImage = 'url("' + bgSrc + '")';
+    if (W && H) { drawTable(); draw(); }
+  };
+  img.src = bgSrc;
+}
+
 function drawTable() {
+  if (bgReady && bgImg && bgImg.naturalWidth) {
+    const iw = bgImg.naturalWidth, ih = bgImg.naturalHeight;
+    const scale = Math.max(W / iw, H / ih);
+    const dw = iw * scale, dh = ih * scale;
+    tg.drawImage(bgImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    return;
+  }
   if (!woodTex) woodTex = makeWood();
   tg.fillStyle = '#e6cda6';
   tg.fillRect(0, 0, W, H);
@@ -444,10 +476,237 @@ function paintCreamSoda(w, h) {
   return c;
 }
 
+const CITY_JA = {
+  Tokyo: '東京', Osaka: '大阪', Kyoto: '京都', Yokohama: '横浜', Nagoya: '名古屋', Sapporo: '札幌', Fukuoka: '福岡', Kobe: '神戸', Kawasaki: '川崎', Saitama: 'さいたま', Hiroshima: '広島', Sendai: '仙台', Chiba: '千葉', Kitakyushu: '北九州', Sakai: '堺', Niigata: '新潟', Hamamatsu: '浜松', Kumamoto: '熊本', Sagamihara: '相模原', Okayama: '岡山',
+  Guangzhou: '広州', Shanghai: '上海', Beijing: '北京', Shenzhen: '深セン', Chengdu: '成都', Hangzhou: '杭州', Wuhan: '武漢', Nanjing: '南京', Chongqing: '重慶', Tianjin: '天津', "Xi'an": '西安', Xian: '西安', Suzhou: '蘇州', Qingdao: '青島', Dalian: '大連', Xiamen: '厦門', Changsha: '長沙', Zhengzhou: '鄭州', Shenyang: '瀋陽', Harbin: 'ハルビン',
+  'Hong Kong': '香港', Taipei: '台北', Seoul: 'ソウル', Busan: '釜山', Singapore: 'シンガポール', Bangkok: 'バンコク', 'New York': 'ニューヨーク', 'Los Angeles': 'ロサンゼルス', London: 'ロンドン', Paris: 'パリ',
+  Shibuya: '渋谷', 'Shibuya City': '渋谷', Shinjuku: '新宿', 'Shinjuku City': '新宿', Minato: '港', 'Minato City': '港', Setagaya: '世田谷', 'Setagaya City': '世田谷'
+};
+
+function cityFromUrl() {
+  try { return (new URLSearchParams(location.search).get('city') || '').trim(); } catch { return ''; }
+}
+
+function cityLabelJa(name) {
+  const raw = (name || '').trim();
+  if (!raw || /^not found$/i.test(raw)) return 'あなたの街';
+  if (CITY_JA[raw]) return CITY_JA[raw];
+  const stripped = raw.replace(/\s+City$/i, '');
+  return CITY_JA[stripped] || stripped;
+}
+
+function wrapJa(ctx, text, maxW) {
+  const lines = [];
+  let line = '';
+  for (const ch of text) {
+    const next = line + ch;
+    if (line && ctx.measureText(next).width > maxW) { lines.push(line); line = ch; }
+    else line = next;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function letterHour() {
+  try {
+    const raw = new URLSearchParams(location.search).get('hour');
+    if (raw != null && raw !== '') {
+      const n = Number(raw);
+      if (Number.isFinite(n)) return ((Math.floor(n) % 24) + 24) % 24;
+    }
+  } catch {}
+  return new Date().getHours();
+}
+
+function letterSlot(hour) {
+  if (hour >= 5 && hour < 11) return 'morning';
+  if (hour >= 11 && hour < 17) return 'noon';
+  return 'evening';
+}
+
+const CITY_LETTER = {
+  '東京': {
+    morning: '朝の東京は、年の瀬の支度どきですね。',
+    noon: '昼の東京も、お正月前の空気です。',
+    evening: '夜の東京は、冷え込みますね。',
+    local: '初詣やおせちの準備は進んでいますか。',
+    close: '除夜の鐘を聞いて、年を越せますように。'
+  },
+  '大阪': {
+    morning: '朝の大阪は、お正月前の買い物どきですね。',
+    noon: '昼の大阪は、あったかいものが恋しい頃です。',
+    evening: '夜の大阪も、寒くなってきましたね。',
+    local: 'お正月は、家族とゆっくり休めそうですか。',
+    close: 'おいしいものを食べて、年を迎えられますように。'
+  },
+  '京都': {
+    morning: '朝の京都は、お正月が近い澄んだ空気です。',
+    noon: '昼の京都は、年の瀬らしい静けさでしょうか。',
+    evening: '夜の京都は冷えますね。足元に気をつけて。',
+    local: '初詣の予定は、もう決まりましたか。',
+    close: '穏やかなお正月になりますように。'
+  },
+  '札幌': {
+    morning: '朝の札幌は、雪の気配が近い頃でしょうか。',
+    noon: '昼の札幌も、冬らしい寒さですね。',
+    evening: '夜の札幌は、今夜も冷え込みそうです。',
+    local: 'お正月は、部屋であたたかく過ごせそうですか。',
+    close: '雪の正月も、あたたかく迎えられますように。'
+  },
+  '福岡': {
+    morning: '朝の福岡は、お正月前のやさしい日差しですか。',
+    noon: '昼の福岡は、年の瀬でも過ごしやすいですか。',
+    evening: '夜の福岡も、朝晩は冷えますね。',
+    local: 'お正月は、地元でのんびりできそうですか。',
+    close: 'あたたかいお正月になりますように。'
+  },
+  '横浜': {
+    morning: '朝の横浜は、港の風が少し冷たい頃ですね。',
+    noon: '昼の横浜も、お正月の準備どきです。',
+    evening: '夜の横浜は、海風で冷え込みますね。',
+    local: 'お正月は、近くでゆっくりできそうですか。',
+    close: '穏やかな年明けになりますように。'
+  },
+  '名古屋': {
+    morning: '朝の名古屋は、年の瀬の買い物どきですか。',
+    noon: '昼の名古屋は、お正月前の落ち着いた時間ですか。',
+    evening: '夜の名古屋も、寒くなりましたね。',
+    local: 'お正月のごちそうは、もう決まりましたか。',
+    close: 'あたたかいお正月を迎えられますように。'
+  },
+  '渋谷': {
+    morning: '朝の渋谷は、年の瀬でも人が多い頃ですね。',
+    noon: '昼の渋谷は、お正月前の慌ただしさですか。',
+    evening: '夜の渋谷は冷え込みますね。',
+    local: 'お正月は、少し休める時間を取れそうですか。',
+    close: 'にぎやかな街でも、穏やかに年を越せますように。'
+  },
+  '新宿': {
+    morning: '朝の新宿は、年の瀬の通勤どきですね。',
+    noon: '昼の新宿も、お正月前の買い物客が多い頃です。',
+    evening: '夜の新宿は冷え込みますね。',
+    local: 'お正月は、家でゆっくりできそうですか。',
+    close: '年の瀬のあと、穏やかなお正月になりますように。'
+  }
+};
+
+function letterCopy(city, slot) {
+  const greet = slot === 'morning' ? 'おはよう' : slot === 'noon' ? 'こんにちは' : 'こんばんは';
+  const local = CITY_LETTER[city];
+  const care = local ? local[slot] : (
+    slot === 'morning' ? '朝の' + city + 'は、少し冷える時間ですね。'
+    : slot === 'noon' ? '昼の' + city + 'は、ひと息つける頃でしょうか。'
+    : '夜の' + city + 'は、きっと冷え込むでしょう。'
+  );
+  return {
+    greet,
+    to: city + 'のあなたへ',
+    body: [
+      care,
+      local ? local.local : city + 'でも、もうすぐお正月ですね。',
+      local ? local.close : 'あたたかくして、よいお年をお迎えください。',
+      '2027年も、よい一年になりますように。'
+    ]
+  };
+}
+
+function paintCityLetter(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const x = c.getContext('2d'), wide = w > h;
+  const city = cityLabelJa(letterCity);
+  const copy = letterCopy(city, letterSlot(letterHour()));
+  const u = Math.min(w, h);
+  x.fillStyle = '#f3e2c4';
+  x.fillRect(0, 0, w, h);
+  x.fillStyle = '#efe2c8';
+  for (let i = 0; i < 90; i++) {
+    const px = rnd(i + 3) * w, py = rnd(i + 19) * h, r = 8 + rnd(i + 41) * 28;
+    x.globalAlpha = 0.08;
+    x.beginPath(); x.arc(px, py, r, 0, 7); x.fill();
+  }
+  x.globalAlpha = 1;
+  const m = Math.round(u * 0.06);
+  x.fillStyle = '#fffaf1';
+  x.fillRect(m, m, w - m * 2, h - m * 2);
+  x.fillStyle = '#c44532';
+  x.fillRect(m, m, w - m * 2, Math.round(u * 0.16));
+  x.strokeStyle = '#9d2f24';
+  x.lineWidth = Math.max(6, u * 0.014);
+  x.strokeRect(m + 8, m + 8, w - m * 2 - 16, h - m * 2 - 16);
+  const left = m + Math.round(w * 0.07), right = w - left, maxW = right - left;
+  x.fillStyle = '#fff7ea';
+  x.textAlign = 'left';
+  x.font = '700 ' + Math.round(u * 0.07) + 'px "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif';
+  x.fillText(copy.greet, left, m + Math.round(u * 0.11));
+  let y = m + Math.round(u * (wide ? 0.28 : 0.30));
+  x.fillStyle = '#8f241c';
+  x.font = '700 ' + Math.round(u * (wide ? 0.078 : 0.07)) + 'px "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif';
+  x.fillText(copy.to, left, y);
+  y += Math.round(u * 0.10);
+  x.fillStyle = '#2f2118';
+  x.font = '700 ' + Math.round(u * (wide ? 0.046 : 0.038)) + 'px "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif';
+  const lh = Math.round(u * (wide ? 0.072 : 0.066));
+  for (const para of copy.body) {
+    for (const line of wrapJa(x, para, maxW)) {
+      x.fillText(line, left, y);
+      y += lh;
+    }
+    y += Math.round(lh * 0.18);
+  }
+  x.textAlign = 'right';
+  x.fillStyle = '#7a4a32';
+  x.font = '600 ' + Math.round(u * 0.034) + 'px "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif';
+  x.fillText('切るたび見えるモザイクより', right, h - m - Math.round(u * 0.07));
+  x.fillStyle = '#c44532';
+  x.beginPath();
+  x.arc(w - m - Math.round(u * 0.07), h - m - Math.round(u * 0.07), u * 0.045, 0, 7);
+  x.fill();
+  x.fillStyle = '#fff4e4';
+  x.font = '700 ' + Math.round(u * 0.028) + 'px "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif';
+  x.textAlign = 'center';
+  x.fillText('福', w - m - Math.round(u * 0.07), h - m - Math.round(u * 0.058));
+  return c;
+}
+
+function useJaLetter() {
+  return lang === 'ja';
+}
+
+function usableCity(name) {
+  if (name == null || name === false) return '';
+  const raw = String(name).trim();
+  return raw && !/^not found$/i.test(raw) ? raw : '';
+}
+
+async function cityFromJson(url, pick) {
+  const r = await fetch(url, { cache: 'no-store' });
+  if (!r.ok) return '';
+  return usableCity(pick(await r.json()));
+}
+
+async function loadLetterCity() {
+  const forced = cityFromUrl();
+  if (forced) { letterCity = forced; letterCityReady = true; return; }
+  const tries = [
+    () => cityFromJson('https://ipwho.is/', d => d && d.success && d.city),
+    () => cityFromJson('https://api.ip.sb/geoip', d => d && d.city),
+    () => cityFromJson('https://freeipapi.com/api/json', d => d && (d.cityName || d.city)),
+    () => cityFromJson('https://geolocation-db.com/json/', d => d && d.city)
+  ];
+  for (const getCity of tries) {
+    try {
+      const city = await getCity();
+      if (city) { letterCity = city; break; }
+    } catch {}
+  }
+  letterCityReady = true;
+}
+
 function makeSample() {
   samplePlay = true;
   const [w, h] = sampleSize();
-  photo = paintCreamSoda(w, h);
+  photo = useJaLetter() ? paintCityLetter(w, h) : paintCreamSoda(w, h);
   photoRev += 1;
   rebuildStages();
   resize();
@@ -1321,7 +1580,8 @@ function placeCaption() {
 }
 
 function showCaption() {
-  const show = finished && !captionWait && !knifeExit && words.on && words.text.trim();
+  const hideDefaultLetterCap = samplePlay && useJaLetter() && words.text === T.caption;
+  const show = finished && !captionWait && !knifeExit && words.on && words.text.trim() && !hideDefaultLetterCap;
   $('cap').textContent = words.text.trim();
   placeCaption();
   $('cap').classList.toggle('on', !!show);
@@ -1657,6 +1917,7 @@ $('langMenu').onclick = e => {
   applyLang(b.dataset.lang);
   if (was) { words.text = T.caption; $('capText').value = words.text; }
   showCaption();
+  if (samplePlay && photo && !cutting && !finished) makeSample();
 };
 document.addEventListener('click', e => { if (!$('langWrap').contains(e.target)) $('langMenu').hidden = true; });
 function closePanel() {
@@ -1719,7 +1980,11 @@ $('capText').value = words.text;
 $('capText').disabled = !words.on;
 applyLang(lang);
 lastSize = innerWidth + 'x' + innerHeight;
+pickBackground();
 makeSample();
+loadLetterCity().then(() => {
+  if (samplePlay && useJaLetter() && photo && !cutting && !finished) makeSample();
+});
 })();
 </script>
 </body>
