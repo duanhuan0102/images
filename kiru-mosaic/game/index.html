@@ -89,6 +89,23 @@ button:disabled{opacity:.45;cursor:default}
 @media (max-width:374px){#hint{font-size:13px}}
 @media (max-width:349px){nav{gap:6px}button{padding:0 11px;font-size:14px}#words,#snd,#hide{width:44px}}
 @media (prefers-reduced-motion:reduce){#again.call{animation:none}}
+#guess{color:#fff8ef;background:linear-gradient(160deg,#6eae72,#3f7d45);box-shadow:inset 1px 1px 2px #d7f0d8,inset -1px -2px 3px #2d5c3266,0 3px 0 #2f6234,2px 7px 12px #6b45204d}
+#quizHud{position:absolute;left:16px;right:16px;top:52px;text-align:center;pointer-events:none;z-index:3}
+#quizHud p{margin:0;display:inline-block;padding:6px 14px;border-radius:12px;background:#fffaf0e6;font-weight:700}
+#quizChoices{position:absolute;left:12px;right:12px;bottom:78px;display:grid;grid-template-columns:1fr 1fr;gap:8px;z-index:4}
+#quizChoices[hidden],#quizHud[hidden],#quizOver[hidden],#guess[hidden]{display:none}
+#quizChoices button{min-height:46px;white-space:normal;padding:8px 10px}
+#quizChoices button.miss{opacity:.42;text-decoration:line-through}
+#quizChoices button.hit{color:#fff8ef;background:linear-gradient(160deg,#6eae72,#3f7d45)}
+#quizOver{position:absolute;z-index:7;top:50%;left:50%;transform:translate(-50%,-50%);width:min(360px,calc(100% - 28px));padding:18px 16px;border-radius:20px;background:linear-gradient(160deg,#fffaf0,#f6e9d3);box-shadow:inset 1px 1px 2px #fff,0 3px 0 #cfb085,4px 14px 30px #6b452066;text-align:center}
+#quizOver p{margin:0 0 14px;font-size:16px;font-weight:700}
+#quizOver .acts{justify-content:center;flex-wrap:wrap}
+body.quiz #pick,body.quiz #again,body.quiz #exportBtn,body.quiz #words{display:none}
+@media (min-width:860px),(max-height:520px){
+  #quizHud{top:58px}
+  #quizChoices{left:50%;right:auto;bottom:22px;transform:translateX(-50%);width:min(440px,calc(100% - 40px))}
+}
+@media (max-width:859px) and (min-height:521px){#quizHud{top:54px}#quizChoices{bottom:86px}}
 </style>
 </head>
 <body class="notranslate">
@@ -106,6 +123,7 @@ button:disabled{opacity:.45;cursor:default}
 </header>
 <nav id="nav">
   <button id="pick" type="button"></button>
+  <button id="guess" type="button" hidden>あてる</button>
   <button id="again" type="button" disabled></button>
   <button id="exportBtn" type="button"></button>
   <button id="words" type="button"></button>
@@ -113,6 +131,15 @@ button:disabled{opacity:.45;cursor:default}
   <button id="hide" type="button" aria-label="ボタンを隠す"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.6"/><path d="M4.5 20L19.5 4"/></svg></button>
 </nav>
 <p id="tip"><span></span></p>
+<div id="quizHud" hidden><p id="quizMeta"></p></div>
+<div id="quizChoices" hidden></div>
+<div id="quizOver" hidden>
+  <p id="quizOverText"></p>
+  <div class="acts">
+    <button id="quizRetry" type="button">もう一度挑戦</button>
+    <button id="quizToy" type="button">おもちゃに戻る</button>
+  </div>
+</div>
 <div id="panel" hidden>
   <label><span id="capOnLabel"></span><input id="capOn" type="checkbox"></label>
   <textarea id="capText" rows="2" maxlength="60"></textarea>
@@ -211,6 +238,24 @@ let knifeExit = null, resetFade = null, captionWait = false;
 let exporting = false, exportStop = false, exportOffline = false, exportFilm = null, filmUrl = '', filmFile = null;
 let recHits = [], simClock = false;
 let tinyPhoto = null, tinyRev = -1;
+const QUIZ_BANK = [
+  { id: 'tomato', group: 'veg', name: 'トマト', src: 'quiz/tomato.jpg' },
+  { id: 'cucumber', group: 'veg', name: 'きゅうり', src: 'quiz/cucumber.jpg' },
+  { id: 'broccoli', group: 'veg', name: 'ブロッコリー', src: 'quiz/broccoli.jpg' },
+  { id: 'carrot', group: 'veg', name: 'にんじん', src: 'quiz/carrot.jpg' },
+  { id: 'orange', group: 'fruit', name: 'みかん', src: 'quiz/orange.jpg' },
+  { id: 'peach', group: 'fruit', name: 'もも', src: 'quiz/peach.jpg' },
+  { id: 'strawberry', group: 'fruit', name: 'いちご', src: 'quiz/strawberry.jpg' },
+  { id: 'watermelon', group: 'fruit', name: 'すいか', src: 'quiz/watermelon.jpg' },
+  { id: 'salmon', group: 'sushi', name: 'サーモン寿司', src: 'quiz/salmon.jpg' },
+  { id: 'tuna', group: 'sushi', name: 'まぐろ寿司', src: 'quiz/tuna.jpg' },
+  { id: 'shrimp', group: 'sushi', name: 'えび寿司', src: 'quiz/shrimp.jpg' },
+  { id: 'eel', group: 'sushi', name: 'うなぎ寿司', src: 'quiz/eel.jpg' }
+];
+const QUIZ_SHOW_AT = 64;
+let quizOn = false, quizHold = false, quizSolved = false, quizChoicesOn = false;
+let quizLevel = 0, quizLives = 3, quizOrder = [], quizWrong = [], quizChoiceNames = [];
+let quizTimer = 0;
 
 function applyLang(code) {
   lang = I18N[code] ? code : 'ja';
@@ -222,6 +267,8 @@ function applyLang(code) {
   $('hint').textContent = T.hint;
   cv.setAttribute('aria-label', T.canvas);
   $('pick').innerHTML = T.pick;
+  $('guess').hidden = lang !== 'ja';
+  $('guess').textContent = quizOn ? 'やめる' : 'あてる';
   $('again').textContent = T.again;
   $('exportBtn').textContent = T.export;
   $('words').textContent = T.words;
@@ -306,8 +353,14 @@ function fitCamera() {
     padBot = exportFilm.h * 0.085;
   } else {
     const bar = innerWidth >= 860 || innerHeight <= 520;
-    const topCss = bar ? ($('pick').getBoundingClientRect().bottom + 14) : (($('langWrap').getBoundingClientRect().bottom || $('snd').getBoundingClientRect().bottom) + 10);
-    const footCss = bar ? Math.max(12, innerHeight * 0.03) : (innerHeight - $('pick').getBoundingClientRect().top + 14);
+    const navBox = $('nav').getBoundingClientRect();
+    const topCss = bar ? (navBox.bottom + 14) : (($('langWrap').getBoundingClientRect().bottom || $('snd').getBoundingClientRect().bottom) + 10);
+    let footCss = bar ? Math.max(12, innerHeight * 0.03) : (innerHeight - navBox.top + 14);
+    if (quizOn && !$('quizChoices').hidden) {
+      const ch = $('quizChoices').getBoundingClientRect();
+      if (ch.height) footCss = Math.max(footCss, innerHeight - ch.top + 12);
+    }
+    if (quizOn) footCss += 8;
     const sideCss = bar ? Math.max(20, innerWidth * 0.04) : 14;
     padX = (sideCss + innerWidth * 0.04) * dpr;
     padTop = (topCss + innerHeight * 0.04) * dpr;
@@ -1500,11 +1553,18 @@ function chopSound(aheadMs, x) {
 
 function nextStage() {
   const id = runId;
+  if (quizHold) return;
   if (stage >= stages.length - 1) {
     finished = true; cutting = false;
     pokeBoard(0, 0, 0.02);
     if (knife) knifeExit = { t: clock, from: { axis: knife.axis, x: knife.x, y: knife.y, yaw: knife.yaw, lift: knife.lift || 0 } };
     else knife = null;
+    if (quizOn) {
+      if (!quizSolved) quizFail('timeout');
+      draw();
+      scheduleFrame();
+      return;
+    }
     $('again').disabled = false;
     $('again').classList.add('call');
     captionWait = true;
@@ -1517,14 +1577,16 @@ function nextStage() {
   const [nc, nr] = stages[stage + 1];
   if (!ensureNext(nc, nr)) { prepareAhead(); return; }
   animateCut(nc !== cols ? 'v' : 'h', nc, nr, () => {
-    if (id !== runId) return;
+    if (id !== runId || quizHold) return;
     stage += 1; cols = nc; rows = nr;
     colorCache = null;
     stageBmp = nextBmp; stageKey = nextKey;
     nextBmp = null; nextKey = '';
     draw();
     prepareAhead();
-    nextStage();
+    maybeShowQuizChoices();
+    if (quizOn && quizChoicesOn && !quizHold) setTimeout(() => { if (!quizHold) nextStage(); }, 1100);
+    else nextStage();
   });
 }
 
@@ -1545,7 +1607,7 @@ function animateCut(axis, nc, nr, done) {
 }
 
 function startCut() {
-  if (cutting || finished || !photo) return;
+  if (cutting || finished || !photo || quizHold || !$('quizOver').hidden) return;
   cutting = true;
   knife = knifeAway();
   $('hint').classList.add('off');
@@ -1581,7 +1643,7 @@ function placeCaption() {
 
 function showCaption() {
   const hideDefaultLetterCap = samplePlay && useJaLetter() && words.text === T.caption;
-  const show = finished && !captionWait && !knifeExit && words.on && words.text.trim() && !hideDefaultLetterCap;
+  const show = !quizOn && finished && !captionWait && !knifeExit && words.on && words.text.trim() && !hideDefaultLetterCap;
   $('cap').textContent = words.text.trim();
   placeCaption();
   $('cap').classList.toggle('on', !!show);
@@ -1908,16 +1970,166 @@ function bare(on) {
   }
 }
 
+function shuffle(list) {
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function quizItem() { return quizOrder[quizLevel]; }
+function updateQuizHud() {
+  if (!quizOn) return;
+  $('quizMeta').textContent = '第' + (quizLevel + 1) + '問 / 12　のこり ' + quizLives + '回';
+}
+function setQuizUi() {
+  document.body.classList.toggle('quiz', quizOn);
+  $('guess').hidden = lang !== 'ja';
+  $('guess').textContent = quizOn ? 'やめる' : 'あてる';
+  $('quizHud').hidden = !quizOn;
+  if (!quizOn) {
+    $('quizChoices').hidden = true;
+    $('quizOver').hidden = true;
+  }
+  updateQuizHud();
+}
+function hideQuizChoices() {
+  quizChoicesOn = false;
+  quizChoiceNames = [];
+  $('quizChoices').hidden = true;
+  $('quizChoices').innerHTML = '';
+}
+function showQuizChoices(reveal) {
+  const item = quizItem();
+  if (!item) return;
+  quizChoicesOn = true;
+  if (!quizChoiceNames.length) quizChoiceNames = shuffle(QUIZ_BANK.filter(q => q.group === item.group).map(q => q.name));
+  const box = $('quizChoices');
+  box.innerHTML = '';
+  for (const name of quizChoiceNames) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = name;
+    b.dataset.name = name;
+    if (quizWrong.includes(name)) { b.disabled = true; b.classList.add('miss'); }
+    if (reveal && name === item.name) b.classList.add('hit');
+    if (reveal) b.disabled = true;
+    box.appendChild(b);
+  }
+  box.hidden = false;
+  $('hint').textContent = reveal ? '正解は「' + item.name + '」' : 'この絵の名前を選んでください';
+  $('hint').classList.remove('off');
+  updateQuizHud();
+  fitCamera();
+  draw();
+}
+function maybeShowQuizChoices() {
+  if (!quizOn || quizHold || quizSolved || quizChoicesOn) return;
+  if (cols * rows >= QUIZ_SHOW_AT) showQuizChoices(false);
+}
+function loadQuizImage(item) {
+  return new Promise((ok, ng) => {
+    const img = new Image();
+    img.onload = () => {
+      samplePlay = false;
+      setPhotoFromImage(img);
+      resize();
+      ok();
+    };
+    img.onerror = ng;
+    img.src = item.src;
+  });
+}
+async function startQuizLevel() {
+  quizHold = false; quizSolved = false; quizWrong = [];
+  hideQuizChoices();
+  $('quizOver').hidden = true;
+  const item = quizItem();
+  try {
+    await loadQuizImage(item);
+    updateQuizHud();
+    $('hint').textContent = '画面をタップすると、切りはじめます';
+    $('hint').classList.remove('off');
+  } catch {
+    $('hint').textContent = T.hintError;
+    $('hint').classList.remove('off');
+  }
+}
+function startQuizRun() {
+  clearTimeout(quizTimer);
+  quizOrder = shuffle(QUIZ_BANK);
+  quizLevel = 0;
+  quizLives = 3;
+  startQuizLevel();
+}
+function enterQuiz() {
+  if (lang !== 'ja' || exporting) return;
+  quizOn = true;
+  setQuizUi();
+  startQuizRun();
+}
+function leaveQuiz() {
+  clearTimeout(quizTimer);
+  quizOn = false; quizHold = false; quizSolved = false;
+  hideQuizChoices();
+  $('quizOver').hidden = true;
+  setQuizUi();
+  makeSample();
+  $('hint').textContent = T.hint;
+}
+function showQuizOver(text) {
+  quizHold = true;
+  cutting = false;
+  $('quizOverText').textContent = text;
+  $('quizOver').hidden = false;
+}
+function quizFail(reason) {
+  const item = quizItem();
+  showQuizChoices(true);
+  const ans = item ? item.name : '';
+  showQuizOver((reason === 'timeout' ? '切れ終わりました。' : 'ざんねん。') + '正解は「' + ans + '」。最初からやり直します。');
+}
+function quizWin() {
+  showQuizOver('12問クリア！おめでとう。');
+}
+function onQuizGuess(name) {
+  if (!quizOn || quizHold || quizSolved || !quizChoicesOn) return;
+  const item = quizItem();
+  if (!item || quizWrong.includes(name)) return;
+  if (name === item.name) {
+    quizSolved = true;
+    quizHold = true;
+    cutting = false;
+    showQuizChoices(true);
+    if (quizLevel >= 11) { quizWin(); return; }
+    $('hint').textContent = '正解！つぎの絵へ';
+    quizTimer = setTimeout(() => {
+      quizLevel += 1;
+      startQuizLevel();
+    }, 900);
+    return;
+  }
+  quizWrong.push(name);
+  quizLives -= 1;
+  updateQuizHud();
+  showQuizChoices(false);
+  if (quizLives <= 0) quizFail('lives');
+}
+
 $('langBtn').onclick = e => { e.stopPropagation(); const open = $('langMenu').hidden; $('langMenu').hidden = !open; $('langBtn').setAttribute('aria-expanded', String(open)); };
 $('langMenu').onclick = e => {
   const b = e.target.closest('[data-lang]'); if (!b) return;
   $('langMenu').hidden = true;
   $('langBtn').setAttribute('aria-expanded', 'false');
   const was = words.text === T.caption;
-  applyLang(b.dataset.lang);
+  const next = b.dataset.lang;
+  if (quizOn && next !== 'ja') leaveQuiz();
+  applyLang(next);
   if (was) { words.text = T.caption; $('capText').value = words.text; }
   showCaption();
-  if (samplePlay && photo && !cutting && !finished) makeSample();
+  setQuizUi();
+  if (!quizOn && samplePlay && photo && !cutting && !finished) makeSample();
 };
 document.addEventListener('click', e => { if (!$('langWrap').contains(e.target)) $('langMenu').hidden = true; });
 function closePanel() {
@@ -1932,14 +2144,18 @@ function onResize() {
     const s = innerWidth + 'x' + innerHeight;
     if (s === lastSize) return;
     lastSize = s;
-    if (samplePlay && photo && !cutting && !finished) makeSample();
+    if (!quizOn && samplePlay && photo && !cutting && !finished) makeSample();
     else resize();
   }, 160);
 }
 $('pick').onclick = () => { $('file').value = ''; $('file').click(); };
 $('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; loadFile(f); };
-$('again').onclick = () => { if (!finished && !cutting) return; resetGame(); };
-$('exportBtn').onclick = exportVideo;
+$('guess').onclick = () => { if (quizOn) leaveQuiz(); else enterQuiz(); };
+$('quizRetry').onclick = () => { if (quizOn) startQuizRun(); };
+$('quizToy').onclick = leaveQuiz;
+$('quizChoices').onclick = e => { const b = e.target.closest('button[data-name]'); if (b) onQuizGuess(b.dataset.name); };
+$('again').onclick = () => { if (quizOn || (!finished && !cutting)) return; resetGame(); };
+$('exportBtn').onclick = () => { if (!quizOn) exportVideo(); };
 $('words').onclick = () => { $('panel').hidden = !$('panel').hidden; };
 $('closePanel').onclick = closePanel;
 $('capOn').onchange = () => { words.on = $('capOn').checked; try { localStorage.setItem('kiru-local-words', JSON.stringify(words)); } catch {} showCaption(); };
@@ -1962,9 +2178,10 @@ cv.addEventListener('pointerup', e => {
     scheduleFrame();
   }
   if (document.body.classList.contains('bare')) { bare(false); return; }
+  if (quizHold || !$('quizOver').hidden) return;
   if (!cutting && !finished) startCut();
 });
-cv.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); if (!cutting && !finished) startCut(); } });
+cv.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); if (!quizHold && $('quizOver').hidden && !cutting && !finished) startCut(); } });
 $('panel').addEventListener('keydown', e => { if (e.key === 'Escape' && !e.isComposing) { e.preventDefault(); closePanel(); $('words').focus(); } });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
@@ -1979,6 +2196,7 @@ $('capOn').checked = words.on;
 $('capText').value = words.text;
 $('capText').disabled = !words.on;
 applyLang(lang);
+setQuizUi();
 lastSize = innerWidth + 'x' + innerHeight;
 pickBackground();
 makeSample();
