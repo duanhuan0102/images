@@ -238,7 +238,6 @@ let waves = [], clock = 0, lastFrame = 0, playAt = 0;
 let knifeExit = null, resetFade = null, captionWait = false;
 let exporting = false, exportStop = false, exportOffline = false, exportFilm = null, filmUrl = '', filmFile = null;
 let recHits = [], simClock = false;
-let tinyPhoto = null, tinyRev = -1;
 const QUIZ_BANK = [
   { id: 'tomato', group: 'veg', name: 'トマト', src: 'quiz/tomato.jpg' },
   { id: 'cucumber', group: 'veg', name: 'きゅうり', src: 'quiz/cucumber.jpg' },
@@ -858,17 +857,6 @@ function paintShadow(x0, y0, x1, y1, rad, rgb) {
   g.restore();
 }
 
-function ensureTiny() {
-  if (tinyPhoto && tinyRev === photoRev) return tinyPhoto;
-  tinyPhoto = document.createElement('canvas');
-  tinyPhoto.width = 32; tinyPhoto.height = 32;
-  const x = tinyPhoto.getContext('2d');
-  x.imageSmoothingQuality = 'high';
-  x.drawImage(photo, 0, 0, 32, 32);
-  tinyRev = photoRev;
-  return tinyPhoto;
-}
-
 function paintBoardShadow() {
   const h = cam.z, Q = 4;
   const sc = document.createElement('canvas');
@@ -882,11 +870,6 @@ function paintBoardShadow() {
     const ox = h * 0.52 * k / 8, oy = h * 0.14 * k / 8;
     fillSlab(-cam.bw / 2 + 0.004 + ox, -cam.bh / 2 + 0.004 + oy, cam.bw / 2 - 0.004 + ox, cam.bh / 2 - 0.004 + oy, 0, 0.03, '#4a2a0c');
   }
-  const a = proj(-cam.bw / 2, -cam.bh / 2, 0), b = proj(cam.bw / 2 + h * 0.52, cam.bh / 2 + h * 0.14, 0);
-  g.globalCompositeOperation = 'source-atop';
-  g.globalAlpha = 0.55;
-  g.imageSmoothingQuality = 'high';
-  g.drawImage(ensureTiny(), a[0] - 20, a[1], b[0] - a[0] + 40, b[1] - a[1]);
   g = prev;
   g.save();
   g.imageSmoothingQuality = 'high';
@@ -922,13 +905,6 @@ function paintBoardCore(inset) {
   const n = Math.max(4, Math.ceil(cam.z * proj(0, 0, cam.z)[2] * COS_P / 2));
   g.fillStyle = '#3a1c14';
   for (let i = 0; i <= n; i++) fillSlab(-cam.bw / 2 + o, -cam.bh / 2 + o, cam.bw / 2 - o, cam.bh / 2 - o, cam.z * 0.86 * i / n, rad, '#3a1c14');
-  g.save();
-  slabPath(-cam.bw / 2 + o, -cam.bh / 2 + o, cam.bw / 2 - o, cam.bh / 2 - o, cam.z * 0.86, rad);
-  g.clip();
-  warpPhoto(1);
-  g.fillStyle = 'rgba(30,8,10,.52)';
-  g.fillRect(0, 0, W, H);
-  g.restore();
 }
 function paintBoardBase(inset) {
   paintBoardShadow();
